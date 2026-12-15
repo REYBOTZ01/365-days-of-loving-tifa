@@ -5,13 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#eaf7ff" />
     <meta name="description" content="Sebuah langit kecil untuk menyimpan 365 hari rasa sayang kepada Tifa." />
+
+    <link rel="manifest" href="/manifest.webmanifest" />
+
     <title>365 Days of Loving Tifa</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="root"></div>
+
     <script type="module" src="/src/main.jsx"></script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .catch(error => console.error('Service Worker:', error))
+        })
+      }
+    </script>
   </body>
 </html>

@@ -1,6 +1,11 @@
-
 const CACHE_NAME = 'loving-tifa-shell-v1'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg']
+
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icon.png'
+]
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -13,7 +18,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
       )
     )
   )
@@ -28,14 +35,18 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/src/') || url.pathname.startsWith('/@vite/')) return
 
   event.respondWith(
-    fetch(request).then(response => {
-      if (response && response.ok) {
-        const copy = response.clone()
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy))
-      }
-      return response
-    }).catch(() =>
-      caches.match(request).then(cached => cached || caches.match('/index.html'))
-    )
+    fetch(request)
+      .then(response => {
+        if (response && response.ok) {
+          const copy = response.clone()
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy))
+        }
+        return response
+      })
+      .catch(() =>
+        caches.match(request).then(
+          cached => cached || caches.match('/index.html')
+        )
+      )
   )
 })

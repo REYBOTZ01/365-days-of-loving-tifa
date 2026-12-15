@@ -1,0 +1,20 @@
+
+{
+  "name": "365 Days of Loving Tifa",
+  "short_name": "Loving Tifa",
+  "description": "365 hari mencatat rasa sayang untuk Tifa.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eaf4ff",
+  "theme_color": "#60a5fa",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -15,11 +15,19 @@ const parseKey = key => {
 }
 const prettyDate = key => new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(parseKey(key))
 const todayKey = () => dateKey(new Date())
+const CACHE_KEY = 'tifa-love-entries-v1'
+const QUEUE_KEY = 'tifa-love-sync-queue-v1'
+const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') } catch { return {} } }
+const writeCache = value => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(value)) } catch {} }
+const readQueue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '{}') } catch { return {} } }
+const writeQueue = value => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(value)) } catch {} }
+const queueChange = (date, change) => { const queue = readQueue(); queue[date] = change; writeQueue(queue) }
 
 function App() {
   const now = new Date()
   const [view, setView] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
-  const [entries, setEntries] = useState({})
+  const [entries, setEntries] = useState(() => readCache())
+  const [online, setOnline] = useState(navigator.onLine)
   const [session, setSession] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [modalDate, setModalDate] = useState(null)
@@ -33,6 +41,15 @@ function App() {
   const [loading, setLoading] = useState(true)
 
   const admin = Boolean(session)
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
+  }, [])
+
+  useEffect(() => { writeCache(entries) }, [entries])
 
   useEffect(() => {
     if (!isSupabaseConfigured) { setLoading(false); return }
@@ -50,11 +67,39 @@ function App() {
       .then(({ data, error }) => {
         if (!alive) return
         if (error) showNotice(error.message, 'error')
-        else setEntries(Object.fromEntries((data || []).map(row => [row.entry_date, row])))
+        else {
+          const remote = Object.fromEntries((data || []).map(row => [row.entry_date, row]))
+          const local = readCache()
+          const queue = readQueue()
+          const merged = { ...remote, ...local }
+          for (const [date, change] of Object.entries(queue)) {
+            if (change.action === 'delete') delete merged[date]
+            else merged[date] = change.row
+          }
+          setEntries(merged)
+        }
         setLoading(false)
       })
     return () => { alive = false }
   }, [authReady, session?.user?.id])
+
+  useEffect(() => {
+    if (!admin || !online || !isSupabaseConfigured) return
+    let cancelled = false
+    const syncPending = async () => {
+      const queue = readQueue()
+      for (const [date, change] of Object.entries(queue)) {
+        if (cancelled) return
+        const result = change.action === 'delete'
+          ? await supabase.from('love_entries').delete().eq('entry_date', date)
+          : await supabase.from('love_entries').upsert(change.row, { onConflict: 'entry_date' })
+        if (!result.error) { const latest = readQueue(); if (JSON.stringify(latest[date]) === JSON.stringify(change)) { delete latest[date]; writeQueue(latest) } }
+      }
+      if (!cancelled && Object.keys(readQueue()).length === 0) showNotice('Semua catatan offline sudah tersinkron. 🩵')
+    }
+    syncPending()
+    return () => { cancelled = true }
+  }, [admin, online])
 
   function showNotice(message, type='success') {
     setNotice({ message, type })
@@ -99,24 +144,31 @@ function App() {
   async function saveEntry() {
     if (!admin || !modalDate || !draft.trim()) return
     setBusy(true)
-    const { data, error } = await supabase.from('love_entries')
-      .upsert({ entry_date: modalDate, content: draft.trim() }, { onConflict: 'entry_date' })
-      .select().single()
+    const row = { entry_date: modalDate, content: draft.trim(), updated_at: new Date().toISOString() }
+    setEntries(prev => ({ ...prev, [modalDate]: { ...prev[modalDate], ...row, created_at: prev[modalDate]?.created_at || row.updated_at } }))
+    queueChange(modalDate, { action: 'upsert', row })
     setBusy(false)
-    if (error) return showNotice(`Gagal menyimpan: ${error.message}`, 'error')
-    setEntries(prev => ({...prev, [modalDate]: data}))
     setEditing(false)
-    showNotice('Catatan berhasil disimpan. Satu hari, satu kenangan. 🩵')
+    if (!online) return showNotice('Disimpan di perangkat. Akan tersinkron saat internet kembali.')
+    const { data, error } = await supabase.from('love_entries').upsert(row, { onConflict: 'entry_date' }).select().single()
+    if (error) return showNotice('Tersimpan di perangkat, sinkronisasi tertunda: ' + error.message, 'error')
+    const queue = readQueue(); delete queue[modalDate]; writeQueue(queue)
+    setEntries(prev => ({ ...prev, [modalDate]: data }))
+    showNotice('Catatan berhasil disimpan. 🩵')
   }
 
   async function deleteEntry() {
     if (!admin || !modalDate || !window.confirm('Hapus catatan tanggal ini secara permanen?')) return
     setBusy(true)
-    const { error } = await supabase.from('love_entries').delete().eq('entry_date', modalDate)
+    const date = modalDate
+    setEntries(prev => { const next = {...prev}; delete next[date]; return next })
+    queueChange(date, { action: 'delete' })
     setBusy(false)
-    if (error) return showNotice(`Gagal menghapus: ${error.message}`, 'error')
-    setEntries(prev => { const next = {...prev}; delete next[modalDate]; return next })
     setModalDate(null)
+    if (!online) return showNotice('Dihapus dari perangkat. Penghapusan akan tersinkron saat online.')
+    const { error } = await supabase.from('love_entries').delete().eq('entry_date', date)
+    if (error) return showNotice('Dihapus dari perangkat, sinkronisasi tertunda: ' + error.message, 'error')
+    const queue = readQueue(); delete queue[date]; writeQueue(queue)
     showNotice('Catatan berhasil dihapus.')
   }
 
@@ -145,6 +197,7 @@ function App() {
         <span>365 <i>Days</i> of Loving Tifa</span>
       </a>
       <div className="top-actions">
+        <span className={`network-status ${online ? 'is-online' : 'is-offline'}`}>{online ? 'Online' : 'Offline'}</span>
         {admin ? <button className="admin-pill" onClick={signOut}><span className="online-dot"/> Admin <LogOut size={14}/></button>
           : <button className="login-link" onClick={() => setLoginOpen(true)}><LockKeyhole size={14}/> Admin</button>}
       </div>

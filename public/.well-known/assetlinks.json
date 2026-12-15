@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.reybotz.lovingtifa",
+      "sha256_cert_fingerprints": [
+        "A8:4E:98:0B:09:36:76:C8:A1:54:B0:EB:D3:ED:5B:07:0F:B0:BD:E7:87:F5:A8:7E:6C:D4:CF:B7:40:0F:AD:F4"
+      ]
+    }
+  }
+]

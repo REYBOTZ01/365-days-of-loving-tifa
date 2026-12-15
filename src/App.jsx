@@ -1,0 +1,255 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ChevronLeft, ChevronRight, Heart, Cloud, LockKeyhole, LogOut,
+  X, Save, Pencil, Trash2, CalendarDays, Sparkles, Check, LoaderCircle
+} from 'lucide-react'
+import { isSupabaseConfigured, supabase } from './supabase'
+
+const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
+const pad = n => String(n).padStart(2, '0')
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
+const parseKey = key => {
+  const [y,m,d] = key.split('-').map(Number)
+  return new Date(y, m-1, d)
+}
+const prettyDate = key => new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(parseKey(key))
+const todayKey = () => dateKey(new Date())
+
+function App() {
+  const now = new Date()
+  const [view, setView] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
+  const [entries, setEntries] = useState({})
+  const [session, setSession] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [modalDate, setModalDate] = useState(null)
+  const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  const admin = Boolean(session)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true) })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !authReady) return
+    let alive = true
+    setLoading(true)
+    supabase.from('love_entries').select('entry_date, content, created_at, updated_at')
+      .order('entry_date', { ascending: true })
+      .then(({ data, error }) => {
+        if (!alive) return
+        if (error) showNotice(error.message, 'error')
+        else setEntries(Object.fromEntries((data || []).map(row => [row.entry_date, row])))
+        setLoading(false)
+      })
+    return () => { alive = false }
+  }, [authReady, session?.user?.id])
+
+  function showNotice(message, type='success') {
+    setNotice({ message, type })
+    window.clearTimeout(showNotice.timer)
+    showNotice.timer = window.setTimeout(() => setNotice(null), 3600)
+  }
+
+  const year = view.getFullYear()
+  const month = view.getMonth()
+  const daysInMonth = new Date(year, month+1, 0).getDate()
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7
+  const cells = [...Array(offset).fill(null), ...Array.from({length: daysInMonth}, (_,i) => i+1)]
+  while (cells.length % 7) cells.push(null)
+
+  const yearEntries = Object.keys(entries).filter(k => Number(k.slice(0,4)) === year)
+  const totalDays = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365
+  const filled = yearEntries.length
+  const percent = Math.round((filled / totalDays) * 100)
+  const streak = useMemo(() => {
+    const set = new Set(Object.keys(entries))
+    let cursor = parseKey(todayKey())
+    if (!set.has(dateKey(cursor))) cursor.setDate(cursor.getDate()-1)
+    let count = 0
+    while (set.has(dateKey(cursor))) { count++; cursor.setDate(cursor.getDate()-1) }
+    return count
+  }, [entries])
+  const latest = Object.keys(entries).sort().at(-1)
+  const monthlyCounts = Array.from({length:12}, (_,i) => {
+    const count = Object.keys(entries).filter(k => k.startsWith(`${year}-${pad(i+1)}-`)).length
+    const total = new Date(year, i+1, 0).getDate()
+    return { name: MONTHS[i].slice(0,3), count, total, complete: count === total }
+  })
+
+  function openDate(day) {
+    const key = `${year}-${pad(month+1)}-${pad(day)}`
+    setModalDate(key)
+    setDraft(entries[key]?.content || '')
+    setEditing(false)
+  }
+  function moveMonth(delta) { setView(new Date(year, month+delta, 1)) }
+
+  async function saveEntry() {
+    if (!admin || !modalDate || !draft.trim()) return
+    setBusy(true)
+    const { data, error } = await supabase.from('love_entries')
+      .upsert({ entry_date: modalDate, content: draft.trim() }, { onConflict: 'entry_date' })
+      .select().single()
+    setBusy(false)
+    if (error) return showNotice(`Gagal menyimpan: ${error.message}`, 'error')
+    setEntries(prev => ({...prev, [modalDate]: data}))
+    setEditing(false)
+    showNotice('Catatan berhasil disimpan. Satu hari, satu kenangan. 🩵')
+  }
+
+  async function deleteEntry() {
+    if (!admin || !modalDate || !window.confirm('Hapus catatan tanggal ini secara permanen?')) return
+    setBusy(true)
+    const { error } = await supabase.from('love_entries').delete().eq('entry_date', modalDate)
+    setBusy(false)
+    if (error) return showNotice(`Gagal menghapus: ${error.message}`, 'error')
+    setEntries(prev => { const next = {...prev}; delete next[modalDate]; return next })
+    setModalDate(null)
+    showNotice('Catatan berhasil dihapus.')
+  }
+
+  async function signIn(e) {
+    e.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    setBusy(false)
+    if (error) showNotice(`Login gagal: ${error.message}`, 'error')
+    else { setLoginOpen(false); setPassword(''); showNotice('Mode admin aktif.') }
+  }
+  async function signOut() {
+    await supabase.auth.signOut()
+    showNotice('Kamu sudah keluar dari mode admin.')
+  }
+
+  const selectedEntry = modalDate ? entries[modalDate] : null
+  const canEdit = admin && (!selectedEntry || editing)
+
+  return <div className="app-shell">
+    <div className="sky-glow glow-one" /><div className="sky-glow glow-two" />
+    <header className="topbar">
+      <a className="brand" href="#" aria-label="365 Days of Loving Tifa">
+        <span className="brand-icon"><Heart size={17} fill="currentColor" /></span>
+        <span>365 <i>Days</i> of Loving Tifa</span>
+      </a>
+      <div className="top-actions">
+        {admin ? <button className="admin-pill" onClick={signOut}><span className="online-dot"/> Admin <LogOut size={14}/></button>
+          : <button className="login-link" onClick={() => setLoginOpen(true)}><LockKeyhole size={14}/> Admin</button>}
+      </div>
+    </header>
+
+    <main className="main-content">
+      <section className="hero">
+        <div className="eyebrow"><span/> A LITTLE SKY FULL OF LOVE <span/></div>
+        <h1>Every day, <em>still you.</em></h1>
+        <p className="hero-copy">Satu hari, satu cerita. Sebuah tempat kecil untuk menyimpan<br className="desktop-break"/> hal-hal yang selalu ingin disampaikan kepada Tifa.</p>
+        <div className="hero-signature"><span className="signature-line"/> made with <Heart size={12} fill="currentColor"/> and all my heart <span className="signature-line"/></div>
+      </section>
+
+      {!isSupabaseConfigured && <div className="setup-warning"><LockKeyhole size={17}/><div><b>Database belum terhubung.</b><span>Website ini perlu konfigurasi Supabase sebelum catatan bisa disimpan. Ikuti README di paket project.</span></div></div>}
+
+      <section className="stats-grid">
+        <Stat icon={<CalendarDays/>} label="Hari tersimpan" value={filled} detail={`dari ${totalDays} hari di ${year}`} />
+        <Stat icon={<Cloud/>} label="Hari tanpa catatan" value={Math.max(0,totalDays-filled)} detail="kosong bukan berarti kurang sayang" />
+        <Stat icon={<Sparkles/>} label="Perjalanan terisi" value={`${percent}%`} detail="setiap catatan punya arti" />
+        <Stat icon={<Heart/>} label="Streak saat ini" value={`${streak} hari`} detail="hari berturut-turut menulis" />
+      </section>
+
+      <section className="calendar-section">
+        <div className="section-heading">
+          <div><span className="mini-label">YOUR LOVE JOURNAL</span><h2>Kalender kenangan</h2><p>Pilih satu tanggal untuk membaca atau menulis ceritamu.</p></div>
+          <div className="calendar-legend"><span><i className="legend-filled"/> Ada cerita</span><span><i className="legend-today"/> Hari ini</span></div>
+        </div>
+        <div className="calendar-card">
+          <div className="calendar-toolbar">
+            <button className="month-arrow" onClick={() => moveMonth(-1)} aria-label="Bulan sebelumnya"><ChevronLeft/></button>
+            <div className="month-title"><strong>{MONTHS[month]}</strong><span>{year}</span></div>
+            <button className="month-arrow" onClick={() => moveMonth(1)} aria-label="Bulan berikutnya"><ChevronRight/></button>
+          </div>
+          <div className="calendar-grid">
+            {DAY_NAMES.map(d => <div className="weekday" key={d}>{d}</div>)}
+            {cells.map((day,i) => {
+              if (!day) return <div className="day-cell empty" key={`e${i}`}/>
+              const key = `${year}-${pad(month+1)}-${pad(day)}`
+              const hasEntry = Boolean(entries[key])
+              const isToday = key === todayKey()
+              return <button key={key} className={`day-cell ${hasEntry?'has-entry':''} ${isToday?'is-today':''}`} onClick={() => openDate(day)} aria-label={`${day} ${MONTHS[month]}${hasEntry?', sudah ada catatan':''}`}>
+                <span className="day-number">{day}</span>
+                {hasEntry && <span className="day-heart"><Heart size={10} fill="currentColor"/></span>}
+                {isToday && <span className="today-dot"/>}
+              </button>
+            })}
+          </div>
+          <div className="calendar-footer"><span><Cloud size={14}/> Semua kenangan tersimpan di langit kecil ini.</span><button onClick={() => setView(new Date(now.getFullYear(),now.getMonth(),1))}>Kembali ke hari ini</button></div>
+        </div>
+      </section>
+
+      <section className="journey-section">
+        <div className="section-heading compact"><div><span className="mini-label">A YEAR IN LITTLE MOMENTS</span><h2>Jejak setiap bulan</h2><p>Perjalanan rasa sayang, tanpa menghitung hari yang kosong sebagai kekurangan.</p></div></div>
+        <div className="months-card">
+          {monthlyCounts.map((m,i) => <div className={`month-progress ${m.complete?'month-complete':''}`} key={m.name}>
+            <div className="month-progress-top"><span>{m.name}</span><b>{m.count}/{m.total}</b>{m.complete && <Check size={13}/>}</div>
+            <div className="progress-track"><span style={{width:`${Math.min(100,m.count/m.total*100)}%`}}/></div>
+          </div>)}
+        </div>
+      </section>
+
+      <section className="latest-card">
+        <div className="latest-icon"><Heart size={18} fill="currentColor"/></div>
+        <div className="latest-text"><span className="mini-label">THE LATEST LITTLE LOVE NOTE</span><h3>{latest ? prettyDate(latest) : 'Belum ada cerita yang ditulis'}</h3><p>{latest ? (entries[latest].content.length > 150 ? `${entries[latest].content.slice(0,150)}…` : entries[latest].content) : 'Mungkin hari ini adalah hari pertama dari banyak cerita yang akan datang.'}</p></div>
+        {latest && <button className="text-button" onClick={() => {setModalDate(latest);setDraft(entries[latest].content);setEditing(false)}}>Baca catatan <ChevronRight size={15}/></button>}
+      </section>
+      <footer><div className="footer-heart"><Heart size={13} fill="currentColor"/></div><p>Somewhere under the same sky, <b>you are loved.</b></p><span>365 DAYS OF LOVING TIFA · {year}</span></footer>
+    </main>
+
+    {modalDate && <div className="overlay" onMouseDown={e => {if(e.target===e.currentTarget)setModalDate(null)}}>
+      <div className="entry-modal">
+        <button className="close-modal" onClick={() => setModalDate(null)} aria-label="Tutup"><X size={19}/></button>
+        <div className="modal-sky"><Cloud/><span>ONE DAY, ONE LITTLE STORY</span></div>
+        <div className="modal-date">{prettyDate(modalDate)}</div>
+        <h2>Seberapa besar kamu<br/><em>menyayangi Tifa</em> hari ini?</h2>
+        {canEdit ? <>
+          <p className="modal-hint">Tulis saja semuanya. Tidak ada batasan untuk rasa yang ingin disampaikan.</p>
+          <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} placeholder="hari ini, aku menyayanginya..." rows={7}/>
+          <div className="modal-bottom"><span>{draft.length.toLocaleString('id-ID')} karakter</span><button className="save-button" disabled={!draft.trim() || busy || !isSupabaseConfigured} onClick={saveEntry}>{busy?<LoaderCircle className="spin" size={16}/>:<Save size={16}/>} Simpan catatan</button></div>
+        </> : <>
+          <article className="entry-content">{selectedEntry?.content}</article>
+          <div className="entry-meta">Ditulis {selectedEntry?.created_at ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(selectedEntry.created_at)) : 'pada hari itu'}</div>
+          {admin && <div className="admin-entry-actions"><button className="edit-button" onClick={() => setEditing(true)}><Pencil size={14}/> Edit catatan</button><button className="delete-button" onClick={deleteEntry}><Trash2 size={14}/> Hapus</button></div>}
+        </>}
+        {editing && selectedEntry && <div className="editing-note">Mode edit aktif. Simpan untuk memperbarui catatan tanggal ini.</div>}
+        {!selectedEntry && !admin && <p className="visitor-note">Belum ada catatan untuk tanggal ini.</p>}
+      </div>
+    </div>}
+
+    {loginOpen && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setLoginOpen(false)}}>
+      <form className="login-modal" onSubmit={signIn}>
+        <button type="button" className="close-modal" onClick={()=>setLoginOpen(false)}><X size={19}/></button>
+        <div className="login-icon"><LockKeyhole/></div><span className="mini-label">PRIVATE ACCESS</span><h2>Welcome back.</h2><p>Masuk untuk mengelola catatan harianmu.</p>
+        <label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="email admin"/></label>
+        <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="password" /></label>
+        <button className="save-button login-submit" disabled={busy}>{busy?<LoaderCircle className="spin" size={16}/>:<LockKeyhole size={15}/>} Masuk sebagai admin</button>
+      </form>
+    </div>}
+    {notice && <div className={`toast ${notice.type}`}><span>{notice.type==='success'?'✓':'!'}</span>{notice.message}</div>}
+    {loading && isSupabaseConfigured && <div className="loading-bar"><span/></div>}
+  </div>
+}
+
+function Stat({icon,label,value,detail}) {
+  return <div className="stat-card"><div className="stat-icon">{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-detail">{detail}</div></div>
+}
+
+export default App

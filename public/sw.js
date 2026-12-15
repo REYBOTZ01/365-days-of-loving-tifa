@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loving-tifa-shell-v1'
+const CACHE_NAME = 'loving-tifa-shell-v2'
 
 const APP_SHELL = [
   '/',

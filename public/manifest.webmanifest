@@ -1,7 +1,6 @@
-
 {
   "name": "Kamu Sayang Aku Ga?",
-  "short_name": "Sayang Aku Ga?",
+  "short_name": "Kamu Sayang Aku Ga?",
   "description": "365 hari mencatat rasa sayang untuk Tifa.",
   "start_url": "/",
   "scope": "/",
@@ -16,5 +15,11 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "id": "kamu-sayang-aku-ga",
+  "dir": "ltr",
+  "lang": "id",
+  "categories": [
+    "dating"
   ]
 }

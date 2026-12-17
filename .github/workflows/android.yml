@@ -32,15 +32,20 @@ jobs:
       - name: Build website
         run: npm run build
         
+      
+          
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Generate Android project
+        run: npx cap add android
+
       - name: Generate custom Android app icon
         run: |
           mkdir -p assets
           cp public/icon.png assets/icon.png
           npx --yes @capacitor/assets generate --android
           
-      - name: Generate Android project
-        run: npx cap add android
-
       - name: Configure Firebase
         run: cp google-services.json android/app/google-services.json
 

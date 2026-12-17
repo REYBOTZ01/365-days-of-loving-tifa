@@ -249,6 +249,35 @@ function App() {
   }
 
   async function enableNotifications() {
+   
+    if (Capacitor.isNativePlatform()) {
+      if (!isSupabaseConfigured || !online) {
+        return showNotice('Hubungkan internet terlebih dahulu.', 'error')
+      }
+
+      setPushBusy(true)
+
+      try {
+        const permission = await PushNotifications.requestPermissions()
+
+        if (permission.receive !== 'granted') {
+          return showNotice('Izin notifikasi belum diberikan.', 'error')
+        }
+
+        await PushNotifications.register()
+
+        setPushEnabled(true)
+        showNotice('Notifikasi berhasil diaktifkan. 💙')
+      } catch (error) {
+        console.error('Native notification error:', error)
+        showNotice('Gagal mengaktifkan notifikasi: ' + error.message, 'error')
+      } finally {
+        setPushBusy(false)
+      }
+
+      return
+    }
+    
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
       return showNotice('Browser ini belum mendukung push notification.', 'error')
     }

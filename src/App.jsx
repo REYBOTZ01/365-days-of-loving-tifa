@@ -321,9 +321,7 @@ function App() {
 
     setEntries(prev => ({ ...prev, [modalDate]: data }))
 
-    if (isNew) {
-      await sendNewEntryNotification(modalDate)
-    }
+    await sendNewEntryNotification(modalDate)
 
     showNotice(isNew ? 'Catatan baru berhasil disimpan. 💙' : 'Catatan berhasil diperbarui. 🩵')
   }

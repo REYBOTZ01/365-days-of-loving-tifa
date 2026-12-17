@@ -55,6 +55,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           path = Path("android/app/build.gradle")
           content = path.read_text()
@@ -75,11 +76,15 @@ jobs:
               1
           )
 
-          content = content.replace(
-              "release {",
-              "release {\\n            signingConfig signingConfigs.release",
-              1
+          content, count = re.subn(
+              r'(buildTypes\s*\{\s*release\s*\{)',
+              r'\1\n            signingConfig signingConfigs.release',
+              content,
+              count=1
           )
+
+          if count != 1:
+              raise SystemExit("Blok release tidak ditemukan!")
 
           path.write_text(content)
           PY

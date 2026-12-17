@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronLeft, ChevronRight, Heart, Cloud, LockKeyhole, LogOut,
-  X, Save, Pencil, Trash2, CalendarDays, Sparkles, Check, LoaderCircle, Bell
+  X, Save, Pencil, Trash2, CalendarDays, Sparkles, Check,
+  LoaderCircle, Bell
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './supabase'
 
@@ -16,7 +17,6 @@ const parseKey = key => {
 }
 const prettyDate = key => new Intl.DateTimeFormat('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(parseKey(key))
 const todayKey = () => dateKey(new Date())
-
 const CACHE_KEY = 'tifa-love-entries-v1'
 const QUEUE_KEY = 'tifa-love-sync-queue-v1'
 
@@ -29,35 +29,14 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...raw].map(char => char.charCodeAt(0)))
 }
 
-const readCache = () => {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') }
-  catch { return {} }
-}
-
-const writeCache = value => {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify(value)) }
-  catch {}
-}
-
-const readQueue = () => {
-  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '{}') }
-  catch { return {} }
-}
-
-const writeQueue = value => {
-  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(value)) }
-  catch {}
-}
-
-const queueChange = (date, change) => {
-  const queue = readQueue()
-  queue[date] = change
-  writeQueue(queue)
-}
+const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') } catch { return {} } }
+const writeCache = value => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(value)) } catch {} }
+const readQueue = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '{}') } catch { return {} } }
+const writeQueue = value => { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(value)) } catch {} }
+const queueChange = (date, change) => { const queue = readQueue(); queue[date] = change; writeQueue(queue) }
 
 function App() {
   const now = new Date()
-
   const [view, setView] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
   const [entries, setEntries] = useState(() => readCache())
   const [online, setOnline] = useState(navigator.onLine)
@@ -77,43 +56,34 @@ function App() {
 
   const admin = Boolean(session)
 
-
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
-
     return () => {
       window.removeEventListener('online', update)
       window.removeEventListener('offline', update)
     }
   }, [])
 
-  useEffect(() => {
-    writeCache(entries)
-  }, [entries])
+  useEffect(() => { writeCache(entries) }, [entries])
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
       setLoading(false)
       return
     }
-
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setAuthReady(true)
     })
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next)
-    })
-
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
     return () => listener.subscription.unsubscribe()
   }, [])
 
+
   useEffect(() => {
     if (!isSupabaseConfigured || !authReady) return
-
     let alive = true
     setLoading(true)
 
@@ -123,9 +93,8 @@ function App() {
       .then(({ data, error }) => {
         if (!alive) return
 
-        if (error) {
-          showNotice(error.message, 'error')
-        } else {
+        if (error) showNotice(error.message, 'error')
+        else {
           const remote = Object.fromEntries((data || []).map(row => [row.entry_date, row]))
           const local = readCache()
           const queue = readQueue()
@@ -166,7 +135,6 @@ function App() {
           }
 
           const latest = readQueue()
-
           if (JSON.stringify(latest[date]) === JSON.stringify(change)) {
             delete latest[date]
             writeQueue(latest)
@@ -180,7 +148,6 @@ function App() {
     }
 
     syncPending()
-
     return () => { cancelled = true }
   }, [admin, online])
 
@@ -193,10 +160,10 @@ function App() {
     }).catch(() => {})
   }, [])
 
-  function showNotice(message, type = 'success') {
+  function showNotice(message, type='success') {
     setNotice({ message, type })
     window.clearTimeout(showNotice.timer)
-    showNotice.timer = window.setTimeout(() => setNotice(null), 4000)
+    showNotice.timer = window.setTimeout(() => setNotice(null), 3600)
   }
 
   async function sendNewEntryNotification(date) {
@@ -229,12 +196,10 @@ function App() {
       const permission = await Notification.requestPermission()
 
       if (permission !== 'granted') {
-        setPushBusy(false)
         return showNotice('Izin notifikasi belum diberikan.', 'error')
       }
 
       const registration = await navigator.serviceWorker.ready
-
       let subscription = await registration.pushManager.getSubscription()
 
       if (!subscription) {
@@ -261,13 +226,59 @@ function App() {
     } finally {
       setPushBusy(false)
     }
-            }
+  }
 
+
+  const year = view.getFullYear()
+  const month = view.getMonth()
+  const daysInMonth = new Date(year, month+1, 0).getDate()
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7
+  const cells = [...Array(offset).fill(null), ...Array.from({length: daysInMonth}, (_,i) => i+1)]
+
+  while (cells.length % 7) cells.push(null)
+
+  const yearEntries = Object.keys(entries).filter(k => Number(k.slice(0,4)) === year)
+  const totalDays = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365
+  const filled = yearEntries.length
+  const percent = Math.round((filled / totalDays) * 100)
+
+  const streak = useMemo(() => {
+    const set = new Set(Object.keys(entries))
+    let cursor = parseKey(todayKey())
+
+    if (!set.has(dateKey(cursor))) cursor.setDate(cursor.getDate()-1)
+
+    let count = 0
+    while (set.has(dateKey(cursor))) {
+      count++
+      cursor.setDate(cursor.getDate()-1)
+    }
+    return count
+  }, [entries])
+
+  const latest = Object.keys(entries).sort().at(-1)
+
+  const monthlyCounts = Array.from({length:12}, (_,i) => {
+    const count = Object.keys(entries).filter(k => k.startsWith(`${year}-${pad(i+1)}-`)).length
+    const total = new Date(year, i+1, 0).getDate()
+    return { name: MONTHS[i].slice(0,3), count, total, complete: count === total }
+  })
+
+  function openDate(day) {
+    const key = `${year}-${pad(month+1)}-${pad(day)}`
+    setModalDate(key)
+    setDraft(entries[key]?.content || '')
+    setEditing(false)
+  }
+
+  function moveMonth(delta) {
+    setView(new Date(year, month+delta, 1))
+  }
 
   async function saveEntry() {
-    if (!modalDate || !draft.trim()) {
-      return showNotice('Isi catatannya dulu.', 'error')
-    }
+    if (!admin || !modalDate || !draft.trim()) return
+
+    setBusy(true)
 
     const isNew = !entries[modalDate]
     const row = {
@@ -276,347 +287,387 @@ function App() {
       updated_at: new Date().toISOString()
     }
 
-    const updated = { ...entries, [modalDate]: row }
-    setEntries(updated)
-    writeCache(updated)
+    setEntries(prev => ({
+      ...prev,
+      [modalDate]: {
+        ...prev[modalDate],
+        ...row,
+        created_at: prev[modalDate]?.created_at || row.updated_at
+      }
+    }))
 
-    const change = { action: 'upsert', row, isNew }
-    queueChange(modalDate, change)
+    queueChange(modalDate, { action: 'upsert', row, isNew })
 
-    setBusy(true)
+    setBusy(false)
+    setEditing(false)
 
     if (!online) {
-      setBusy(false)
-      setModalDate(null)
-      showNotice('Catatan disimpan. Akan disinkronkan saat online.')
-      return
+      return showNotice('Disimpan di perangkat. Akan tersinkron saat internet kembali.')
     }
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('love_entries')
       .upsert(row, { onConflict: 'entry_date' })
+      .select()
+      .single()
 
     if (error) {
-      setBusy(false)
-      setModalDate(null)
-      showNotice('Tersimpan di perangkat, menunggu sinkronisasi.', 'error')
-      return
+      return showNotice('Tersimpan di perangkat, sinkronisasi tertunda: ' + error.message, 'error')
     }
 
     const queue = readQueue()
     delete queue[modalDate]
     writeQueue(queue)
 
+    setEntries(prev => ({ ...prev, [modalDate]: data }))
+
     if (isNew) {
       await sendNewEntryNotification(modalDate)
     }
 
-    setBusy(false)
-    setModalDate(null)
-    setDraft('')
-    setEditing(false)
-
-    showNotice(isNew ? 'Catatan baru berhasil disimpan. 💙' : 'Catatan berhasil diperbarui.')
+    showNotice(isNew ? 'Catatan baru berhasil disimpan. 💙' : 'Catatan berhasil diperbarui. 🩵')
   }
 
-  async function deleteEntry(date) {
-    if (!window.confirm('Hapus catatan tanggal ini?')) return
+  async function deleteEntry() {
+    if (!admin || !modalDate || !window.confirm('Hapus catatan tanggal ini secara permanen?')) return
 
-    const updated = { ...entries }
-    delete updated[date]
-    setEntries(updated)
-    writeCache(updated)
+    setBusy(true)
+    const date = modalDate
+
+    setEntries(prev => {
+      const next = {...prev}
+      delete next[date]
+      return next
+    })
 
     queueChange(date, { action: 'delete' })
 
-    if (online && isSupabaseConfigured) {
-      const { error } = await supabase
-        .from('love_entries')
-        .delete()
-        .eq('entry_date', date)
+    setBusy(false)
+    setModalDate(null)
 
-      if (!error) {
-        const queue = readQueue()
-        delete queue[date]
-        writeQueue(queue)
-      }
+    if (!online) {
+      return showNotice('Dihapus dari perangkat. Penghapusan akan tersinkron saat online.')
     }
 
-    setModalDate(null)
+    const { error } = await supabase.from('love_entries').delete().eq('entry_date', date)
+
+    if (error) {
+      return showNotice('Dihapus dari perangkat, sinkronisasi tertunda: ' + error.message, 'error')
+    }
+
+    const queue = readQueue()
+    delete queue[date]
+    writeQueue(queue)
+
     showNotice('Catatan berhasil dihapus.')
   }
 
-  async function login() {
-    if (!email.trim() || !password) {
-      return showNotice('Isi email dan password.', 'error')
-    }
+  async function signIn(e) {
+    e.preventDefault()
+    if (!supabase) return
 
     setBusy(true)
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password
-    })
-
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
 
     if (error) {
-      showNotice('Login gagal: ' + error.message, 'error')
+      showNotice(`Login gagal: ${error.message}`, 'error')
     } else {
       setLoginOpen(false)
       setPassword('')
-      showNotice('Berhasil masuk sebagai admin.')
+      showNotice('Mode admin aktif.')
     }
   }
 
-  async function logout() {
+  async function signOut() {
     await supabase.auth.signOut()
-    setSession(null)
-    showNotice('Berhasil keluar.')
+    showNotice('Kamu sudah keluar dari mode admin.')
   }
 
-  const year = view.getFullYear()
-  const month = view.getMonth()
+  const selectedEntry = modalDate ? entries[modalDate] : null
+  const canEdit = admin && (!selectedEntry || editing)
 
-  const firstDay = new Date(year, month, 1)
-  const offset = (firstDay.getDay() + 6) % 7
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  return <div className="app-shell">
+    <div className="sky-glow glow-one" />
+    <div className="sky-glow glow-two" />
 
-  const calendarDays = [
-    ...Array(offset).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
-  ]
+    <header className="topbar">
+      <a className="brand" href="#" aria-label="365 Days of Loving Tifa">
+        <span className="brand-icon"><Heart size={17} fill="currentColor" /></span>
+        <span>365 <i>Days</i> of Loving Tifa</span>
+      </a>
 
-  const monthEntries = Object.keys(entries).filter(date => {
-    const parsed = parseKey(date)
-    return parsed.getFullYear() === year && parsed.getMonth() === month
-  })
+      <div className="top-actions">
+        <span className={`network-status ${online ? 'is-online' : 'is-offline'}`}>
+          {online ? 'Online' : 'Offline'}
+        </span>
 
-  const totalEntries = Object.keys(entries).length
-  const today = todayKey()
+        {admin ? (
+          <button className="admin-pill" onClick={signOut}>
+            <span className="online-dot"/> Admin <LogOut size={14}/>
+          </button>
+        ) : (
+          <button className="login-link" onClick={() => setLoginOpen(true)}>
+            <LockKeyhole size={14}/> Admin
+          </button>
+        )}
+      </div>
+    </header>
 
-  const latestDate = Object.keys(entries).sort().reverse()[0]
-  const latestEntry = latestDate ? entries[latestDate] : null
-
-  function openDate(date) {
-    const existing = entries[date]
-
-    setModalDate(date)
-    setDraft(existing?.content || '')
-    setEditing(Boolean(admin))
-  }
-
-  function changeMonth(amount) {
-    setView(new Date(year, month + amount, 1))
-    }
-
-
-  return (
-    <main className="app">
-      <header className="topbar">
-        <div className="brand">
-          <Heart size={22} fill="currentColor" />
-          <span>Sayang Aku Ga?</span>
-        </div>
-
-        <div className="top-actions">
-          <span className="connection">
-            <Cloud size={15} />
-            {online ? 'Online' : 'Offline'}
-          </span>
-
-          {admin ? (
-            <button className="icon-button" onClick={logout} title="Logout">
-              <LogOut size={17} />
-            </button>
-          ) : (
-            <button className="icon-button" onClick={() => setLoginOpen(true)} title="Admin">
-              <LockKeyhole size={17} />
-            </button>
-          )}
-        </div>
-      </header>
-
+    <main className="main-content">
       <section className="hero">
-        <span className="eyebrow">365 DAYS OF LOVING TIFA</span>
-        <h1>Seberapa besar kamu<br />menyayangi Tifa hari ini?</h1>
-        <p>Satu hari, satu cerita, dan cinta yang terus bertambah.</p>
-        <div className="hero-heart"><Heart fill="currentColor" size={24} /></div>
+        <div className="eyebrow"><span/> A LITTLE SKY FULL OF LOVE <span/></div>
+        <h1>Every day, <em>still you.</em></h1>
+        <p className="hero-copy">
+          Satu hari, satu cerita. Sebuah tempat kecil untuk menyimpan<br className="desktop-break"/>
+          hal-hal yang selalu ingin disampaikan kepada Tifa.
+        </p>
+        <div className="hero-signature">
+          <span className="signature-line"/> made with <Heart size={12} fill="currentColor"/>
+          and all my heart <span className="signature-line"/>
+        </div>
       </section>
 
+      {!isSupabaseConfigured && (
+        <div className="setup-warning">
+          <LockKeyhole size={17}/>
+          <div>
+            <b>Database belum terhubung.</b>
+            <span>Website ini perlu konfigurasi Supabase sebelum catatan bisa disimpan. Ikuti README di paket project.</span>
+          </div>
+        </div>
+      )}
+
+      <section className="stats-grid">
+        <Stat icon={<CalendarDays/>} label="Hari tersimpan" value={filled} detail={`dari ${totalDays} hari di ${year}`} />
+        <Stat icon={<Cloud/>} label="Hari tanpa catatan" value={Math.max(0,totalDays-filled)} detail="kosong bukan berarti kurang sayang" />
+        <Stat icon={<Sparkles/>} label="Perjalanan terisi" value={`${percent}%`} detail="setiap catatan punya arti" />
+        <Stat icon={<Heart/>} label="Streak saat ini" value={`${streak} hari`} detail="hari berturut-turut menulis" />
+      </section>
+
+      
       {!admin && (
         <section className="latest-card">
-          <div className="latest-icon"><Bell size={18} /></div>
+          <div className="latest-icon"><Bell size={18}/></div>
           <div className="latest-text">
             <span className="mini-label">LOVE NOTE NOTIFICATIONS</span>
             <h3>{pushEnabled ? 'Notifikasi sudah aktif 💙' : 'Jangan lewatkan catatan baru'}</h3>
-            <p>{pushEnabled ? 'Kamu akan mendapat kabar saat ada catatan cinta baru.' : 'Aktifkan notifikasi agar tahu saat ada cerita baru dari Rey.'}</p>
+            <p>
+              {pushEnabled
+                ? 'Kamu akan mendapat kabar saat ada catatan cinta baru.'
+                : 'Aktifkan notifikasi agar tahu saat ada cerita baru dari Rey.'}
+            </p>
           </div>
           {!pushEnabled && (
-            <button className="save-button" onClick={enableNotifications} disabled={pushBusy || !online}>
-              {pushBusy ? <LoaderCircle size={16} className="spin" /> : 'Aktifkan'}
+            <button className="text-button" onClick={enableNotifications} disabled={pushBusy || !online}>
+              {pushBusy ? <LoaderCircle size={15} className="spin"/> : 'Aktifkan'}
             </button>
           )}
         </section>
       )}
 
-      <section className="calendar-card">
-        <div className="calendar-heading">
+      <section className="calendar-section">
+        <div className="section-heading">
           <div>
-            <span className="mini-label">OUR LOVE CALENDAR</span>
-            <h2>{MONTHS[month]} {year}</h2>
+            <span className="mini-label">YOUR LOVE JOURNAL</span>
+            <h2>Kalender kenangan</h2>
+            <p>Pilih satu tanggal untuk membaca atau menulis ceritamu.</p>
           </div>
-
-          <div className="month-controls">
-            <button className="icon-button" onClick={() => changeMonth(-1)}><ChevronLeft size={18} /></button>
-            <button className="icon-button" onClick={() => changeMonth(1)}><ChevronRight size={18} /></button>
+          <div className="calendar-legend">
+            <span><i className="legend-filled"/> Ada cerita</span>
+            <span><i className="legend-today"/> Hari ini</span>
           </div>
         </div>
 
-        <div className="calendar-grid">
-          {DAY_NAMES.map(day => <div className="day-name" key={day}>{day}</div>)}
+        <div className="calendar-card">
+          <div className="calendar-toolbar">
+            <button className="month-arrow" onClick={() => moveMonth(-1)} aria-label="Bulan sebelumnya"><ChevronLeft/></button>
+            <div className="month-title"><strong>{MONTHS[month]}</strong><span>{year}</span></div>
+            <button className="month-arrow" onClick={() => moveMonth(1)} aria-label="Bulan berikutnya"><ChevronRight/></button>
+          </div>
 
-          {calendarDays.map((day, index) => {
-            if (!day) return <div className="calendar-empty" key={`empty-${index}`} />
+          <div className="calendar-grid">
+            {DAY_NAMES.map(d => <div className="weekday" key={d}>{d}</div>)}
 
-            const date = dateKey(new Date(year, month, day))
-            const hasEntry = Boolean(entries[date])
-            const isToday = date === today
+            {cells.map((day,i) => {
+              if (!day) return <div className="day-cell empty" key={`e${i}`}/>
 
-            return (
-              <button
-                key={date}
-                className={`calendar-day ${hasEntry ? 'has-entry' : ''} ${isToday ? 'is-today' : ''}`}
-                onClick={() => openDate(date)}
-              >
-                <span>{day}</span>
-                {hasEntry && <Heart size={11} fill="currentColor" />}
-              </button>
-            )
-          })}
-        </div>
+              const key = `${year}-${pad(month+1)}-${pad(day)}`
+              const hasEntry = Boolean(entries[key])
+              const isToday = key === todayKey()
 
-        <div className="calendar-legend">
-          <span><Heart size={12} fill="currentColor" /> Ada catatan cinta</span>
-          {admin && <span><Pencil size={12} /> Admin dapat mengedit</span>}
+              return (
+                <button
+                  key={key}
+                  className={`day-cell ${hasEntry?'has-entry':''} ${isToday?'is-today':''}`}
+                  onClick={() => openDate(day)}
+                  aria-label={`${day} ${MONTHS[month]}${hasEntry?', sudah ada catatan':''}`}
+                >
+                  <span className="day-number">{day}</span>
+                  {hasEntry && <span className="day-heart"><Heart size={10} fill="currentColor"/></span>}
+                  {isToday && <span className="today-dot"/>}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="calendar-footer">
+            <span><Cloud size={14}/> Semua kenangan tersimpan di langit kecil ini.</span>
+            <button onClick={() => setView(new Date(now.getFullYear(),now.getMonth(),1))}>Kembali ke hari ini</button>
+          </div>
         </div>
       </section>
 
-      <section className="stats-grid">
-        <Stat icon={<CalendarDays size={18} />} label="Total catatan" value={totalEntries} />
-        <Stat icon={<Heart size={18} />} label="Bulan ini" value={monthEntries.length} />
-        <Stat icon={<Sparkles size={18} />} label="Tahun ini" value={Object.keys(entries).filter(date => parseKey(date).getFullYear() === year).length} />
+      <section className="journey-section">
+        <div className="section-heading compact">
+          <div>
+            <span className="mini-label">A YEAR IN LITTLE MOMENTS</span>
+            <h2>Jejak setiap bulan</h2>
+            <p>Perjalanan rasa sayang, tanpa menghitung hari yang kosong sebagai kekurangan.</p>
+          </div>
+        </div>
+
+        <div className="months-card">
+          {monthlyCounts.map((m,i) => (
+            <div className={`month-progress ${m.complete?'month-complete':''}`} key={m.name}>
+              <div className="month-progress-top">
+                <span>{m.name}</span>
+                <b>{m.count}/{m.total}</b>
+                {m.complete && <Check size={13}/>}
+              </div>
+              <div className="progress-track">
+                <span style={{width:`${Math.min(100,m.count/m.total*100)}%`}}/>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {latestEntry && (
-        <section className="latest-card">
-          <div className="latest-icon"><Heart size={18} fill="currentColor" /></div>
-          <div className="latest-text">
-            <span className="mini-label">CATATAN TERBARU · {prettyDate(latestDate)}</span>
-            <p>{latestEntry.content}</p>
-          </div>
-        </section>
-      )}
+      <section className="latest-card">
+        <div className="latest-icon"><Heart size={18} fill="currentColor"/></div>
+        <div className="latest-text">
+          <span className="mini-label">THE LATEST LITTLE LOVE NOTE</span>
+          <h3>{latest ? prettyDate(latest) : 'Belum ada cerita yang ditulis'}</h3>
+          <p>
+            {latest
+              ? (entries[latest].content.length > 150 ? `${entries[latest].content.slice(0,150)}…` : entries[latest].content)
+              : 'Mungkin hari ini adalah hari pertama dari banyak cerita yang akan datang.'}
+          </p>
+        </div>
+        {latest && (
+          <button className="text-button" onClick={() => {
+            setModalDate(latest)
+            setDraft(entries[latest].content)
+            setEditing(false)
+          }}>
+            Baca catatan <ChevronRight size={15}/>
+          </button>
+        )}
+      </section>
 
-      {loading && <p className="loading-text">Memuat catatan cinta...</p>}
-
-      <footer className="footer">
-        <p>Made with <Heart size={12} fill="currentColor" /> for Tifa, every single day.</p>
-        {admin && <span>Admin mode aktif</span>}
+      <footer>
+        <div className="footer-heart"><Heart size={13} fill="currentColor"/></div>
+        <p>Somewhere under the same sky, <b>you are loved.</b></p>
+        <span>365 DAYS OF LOVING TIFA · {year}</span>
       </footer>
-
-      {notice && (
-        <div className={`toast ${notice.type === 'error' ? 'toast-error' : ''}`}>
-          {notice.message}
-        </div>
-      )}
-
-      {modalDate && (
-        <div className="modal-backdrop" onClick={() => setModalDate(null)}>
-          <section className="entry-modal" onClick={event => event.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <span className="mini-label">LOVE LETTER</span>
-                <h2>{prettyDate(modalDate)}</h2>
-              </div>
-              <button className="icon-button" onClick={() => setModalDate(null)}><X size={18} /></button>
-            </div>
-
-            {admin ? (
-              <>
-                <label className="entry-label">Seberapa besar kamu menyayangi Tifa hari ini?</label>
-                <textarea
-                  value={draft}
-                  onChange={event => setDraft(event.target.value)}
-                  placeholder="sayang banget..."
-                  rows={6}
-                />
-
-                <div className="modal-actions">
-                  <button className="save-button" onClick={saveEntry} disabled={busy}>
-                    {busy ? <LoaderCircle size={16} className="spin" /> : <><Save size={16} /> Simpan catatan</>}
-                  </button>
-
-                  {entries[modalDate] && (
-                    <button className="delete-button" onClick={() => deleteEntry(modalDate)}>
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="entry-content">
-                {entries[modalDate] ? (
-                  <p>{entries[modalDate].content}</p>
-                ) : (
-                  <p className="empty-entry">Belum ada catatan cinta untuk tanggal ini. 💙</p>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {loginOpen && (
-        <div className="modal-backdrop" onClick={() => setLoginOpen(false)}>
-          <section className="entry-modal login-modal" onClick={event => event.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <span className="mini-label">ADMIN ACCESS</span>
-                <h2>Masuk sebagai Rey</h2>
-              </div>
-              <button className="icon-button" onClick={() => setLoginOpen(false)}><X size={18} /></button>
-            </div>
-
-            <input
-              type="email"
-              value={email}
-              onChange={event => setEmail(event.target.value)}
-              placeholder="Email admin"
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              placeholder="Password"
-            />
-
-            <button className="save-button" onClick={login} disabled={busy}>
-              {busy ? 'Memproses...' : 'Login'}
-            </button>
-          </section>
-        </div>
-      )}
     </main>
-  )
+
+    {modalDate && (
+      <div className="overlay" onMouseDown={e => {
+        if(e.target===e.currentTarget) setModalDate(null)
+      }}>
+        <div className="entry-modal">
+          <button className="close-modal" onClick={() => setModalDate(null)} aria-label="Tutup">
+            <X size={19}/>
+          </button>
+
+          <div className="modal-sky"><Cloud/><span>ONE DAY, ONE LITTLE STORY</span></div>
+          <div className="modal-date">{prettyDate(modalDate)}</div>
+          <h2>Seberapa besar kamu<br/><em>menyayangi Tifa</em> hari ini?</h2>
+
+          {canEdit ? (
+            <>
+              <p className="modal-hint">Tulis saja semuanya. Tidak ada batasan untuk rasa yang ingin disampaikan.</p>
+              <textarea autoFocus value={draft} onChange={e => setDraft(e.target.value)} placeholder="hari ini, aku menyayanginya..." rows={7}/>
+              <div className="modal-bottom">
+                <span>{draft.length.toLocaleString('id-ID')} karakter</span>
+                <button className="save-button" disabled={!draft.trim() || busy || !isSupabaseConfigured} onClick={saveEntry}>
+                  {busy ? <LoaderCircle className="spin" size={16}/> : <Save size={16}/>} Simpan catatan
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <article className="entry-content">{selectedEntry?.content}</article>
+              <div className="entry-meta">
+                Ditulis {selectedEntry?.created_at
+                  ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(selectedEntry.created_at))
+                  : 'pada hari itu'}
+              </div>
+              {admin && (
+                <div className="admin-entry-actions">
+                  <button className="edit-button" onClick={() => setEditing(true)}><Pencil size={14}/> Edit catatan</button>
+                  <button className="delete-button" onClick={deleteEntry}><Trash2 size={14}/> Hapus</button>
+                </div>
+              )}
+            </>
+          )}
+
+          {editing && selectedEntry && (
+            <div className="editing-note">Mode edit aktif. Simpan untuk memperbarui catatan tanggal ini.</div>
+          )}
+
+          {!selectedEntry && !admin && (
+            <p className="visitor-note">Belum ada catatan untuk tanggal ini.</p>
+          )}
+        </div>
+      </div>
+    )}
+
+    {loginOpen && (
+      <div className="overlay" onMouseDown={e => {
+        if(e.target===e.currentTarget) setLoginOpen(false)
+      }}>
+        <form className="login-modal" onSubmit={signIn}>
+          <button type="button" className="close-modal" onClick={() => setLoginOpen(false)}>
+            <X size={19}/>
+          </button>
+          <div className="login-icon"><LockKeyhole/></div>
+          <span className="mini-label">PRIVATE ACCESS</span>
+          <h2>Welcome back.</h2>
+          <p>Masuk untuk mengelola catatan harianmu.</p>
+
+          <label>Email
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="email admin"/>
+          </label>
+          <label>Password
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="password"/>
+          </label>
+
+          <button className="save-button login-submit" disabled={busy}>
+            {busy ? <LoaderCircle className="spin" size={16}/> : <LockKeyhole size={15}/>} Masuk sebagai admin
+          </button>
+        </form>
+      </div>
+    )}
+
+    {notice && (
+      <div className={`toast ${notice.type}`}>
+        <span>{notice.type==='success'?'✓':'!'}</span>{notice.message}
+      </div>
+    )}
+
+    {loading && isSupabaseConfigured && <div className="loading-bar"><span/></div>}
+  </div>
 }
 
-function Stat({ icon, label, value }) {
+function Stat({icon,label,value,detail}) {
   return (
     <div className="stat-card">
       <div className="stat-icon">{icon}</div>
-      <span>{label}</span>
-      <strong>{value}</strong>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      <div className="stat-detail">{detail}</div>
     </div>
   )
 }

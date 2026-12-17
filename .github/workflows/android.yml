@@ -89,8 +89,12 @@ jobs:
           path.write_text(content)
           PY
 
-      - name: Build signed release APK
+            - name: Build signed release APK
         working-directory: android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Upload signed APK

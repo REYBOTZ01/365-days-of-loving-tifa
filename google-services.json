@@ -1,0 +1,29 @@
+
+{
+  "project_info": {
+    "project_number": "804442742128",
+    "project_id": "sayang-aku-ga-a51a0",
+    "storage_bucket": "sayang-aku-ga-a51a0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:804442742128:android:e9ed3c62d4d56e8bbc83b5",
+        "android_client_info": {
+          "package_name": "com.reybotz.lovingtifa"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyDr7IL319IV-UsMuEdPuNKkM9UTwfpDqJQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

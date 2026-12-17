@@ -130,7 +130,7 @@ function App() {
           : await supabase.from('love_entries').upsert(change.row, { onConflict: 'entry_date' })
 
         if (!result.error) {
-          if (change.action === 'upsert' && change.isNew) {
+          if (change.action === 'upsert') {
             await sendNewEntryNotification(date)
           }
 

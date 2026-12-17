@@ -58,6 +58,57 @@ function App() {
 
   const admin = Boolean(session)
 
+    useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+
+    let registrationListener
+    let errorListener
+
+    const setupPush = async () => {
+      try {
+        await PushNotifications.createChannel({
+          id: 'love_notes',
+          name: 'Catatan cinta',
+          description: 'Notifikasi catatan cinta terbaru',
+          importance: 5,
+          visibility: 1,
+          sound: 'default',
+          vibration: true
+        })
+
+        registrationListener = await PushNotifications.addListener(
+          'registration',
+          async token => {
+            console.log('FCM token berhasil didapat')
+
+            const { error } = await supabase.functions.invoke('love-fcm', {
+              body: {
+                action: 'register',
+                token: token.value
+              }
+            })
+
+            if (error) console.error('Gagal menyimpan FCM token:', error)
+          }
+        )
+
+        errorListener = await PushNotifications.addListener(
+          'registrationError',
+          error => console.error('FCM registration error:', error)
+        )
+      } catch (error) {
+        console.error('Push setup error:', error)
+      }
+    }
+
+    setupPush()
+
+    return () => {
+      registrationListener?.remove()
+      errorListener?.remove()
+    }
+  }, [])
+  
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)
     window.addEventListener('online', update)

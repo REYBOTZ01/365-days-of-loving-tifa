@@ -31,11 +31,6 @@ jobs:
 
       - name: Build website
         run: npm run build
-        
-      
-          
-      - name: Generate Android project
-        run: npx cap add android
 
       - name: Generate Android project
         run: npx cap add android
@@ -45,7 +40,7 @@ jobs:
           mkdir -p assets
           cp public/icon.png assets/icon.png
           npx --yes @capacitor/assets generate --android
-          
+
       - name: Configure Firebase
         run: cp google-services.json android/app/google-services.json
 
@@ -109,7 +104,7 @@ jobs:
         run: |
           keytool -list -keystore app/lovingtifa.jks -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
           keytool -certreq -keystore app/lovingtifa.jks -storetype PKCS12 -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -file /tmp/lovingtifa.csr
-          
+
       - name: Build signed release APK
         working-directory: android
         env:

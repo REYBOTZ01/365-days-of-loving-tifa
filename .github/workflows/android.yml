@@ -89,7 +89,7 @@ jobs:
           path.write_text(content)
           PY
 
-     - name: Build signed release APK
+      - name: Build signed release APK
         working-directory: android
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

@@ -1,5 +1,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { PushNotifications } from '@capacitor/push-notifications'
 import {
   ChevronLeft, ChevronRight, Heart, Cloud, LockKeyhole, LogOut,
   X, Save, Pencil, Trash2, CalendarDays, Sparkles, Check,

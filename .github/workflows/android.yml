@@ -31,7 +31,13 @@ jobs:
 
       - name: Build website
         run: npm run build
-
+        
+      - name: Generate custom Android app icon
+        run: |
+          mkdir -p assets
+          cp public/icon.png assets/icon.png
+          npx --yes @capacitor/assets generate --android
+          
       - name: Generate Android project
         run: npx cap add android
 

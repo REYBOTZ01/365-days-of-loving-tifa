@@ -219,19 +219,33 @@ function App() {
     showNotice.timer = window.setTimeout(() => setNotice(null), 3600)
   }
 
+  
   async function sendNewEntryNotification(date) {
     if (!isSupabaseConfigured) return false
 
-    const { error } = await supabase.functions.invoke('love-push', {
+    let success = false
+
+    const webResult = await supabase.functions.invoke('love-push', {
       body: { action: 'notify', date }
     })
 
-    if (error) {
-      console.error('Push notification error:', error)
-      return false
+    if (webResult.error) {
+      console.error('Web Push notification error:', webResult.error)
+    } else {
+      success = true
     }
 
-    return true
+    const fcmResult = await supabase.functions.invoke('love-fcm', {
+      body: { action: 'notify', date }
+    })
+
+    if (fcmResult.error) {
+      console.error('FCM notification error:', fcmResult.error)
+    } else {
+      success = true
+    }
+
+    return success
   }
 
   async function enableNotifications() {

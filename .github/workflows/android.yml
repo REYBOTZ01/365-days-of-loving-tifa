@@ -89,6 +89,16 @@ jobs:
           path.write_text(content)
           PY
 
+      - name: Verify signing keystore
+        working-directory: android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keytool -list -keystore app/lovingtifa.jks -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
+          keytool -certreq -keystore app/lovingtifa.jks -storetype PKCS12 -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -file /tmp/lovingtifa.csr
+          
       - name: Build signed release APK
         working-directory: android
         env:

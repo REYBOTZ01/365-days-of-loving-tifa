@@ -66,6 +66,9 @@ function App() {
 
     const setupPush = async () => {
       try {
+        const permission = await PushNotifications.checkPermissions()
+setPushEnabled(permission.receive === 'granted')
+        
         await PushNotifications.createChannel({
           id: 'love_notes',
           name: 'Catatan cinta',

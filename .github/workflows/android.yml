@@ -43,6 +43,35 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+              - name: Set Android app version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle")
+          content = path.read_text()
+
+          content, code_count = re.subn(
+              r'versionCode\s+\d+',
+              'versionCode 2',
+              content,
+              count=1
+          )
+          content, name_count = re.subn(
+              r'versionName\s+[\'"][^\'"]+[\'"]',
+              'versionName "1.0.1"',
+              content,
+              count=1
+          )
+
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Versi Android gagal diatur!")
+
+          path.write_text(content)
+          print("Versi Android: 1.0.1 (versionCode 2)")
+          PY
+
       - name: Generate custom Android app icon
         run: |
           mkdir -p assets

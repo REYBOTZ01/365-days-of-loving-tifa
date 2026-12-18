@@ -43,7 +43,7 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-              - name: Set Android app version
+      - name: Set Android app version
         run: |
           python3 - <<'PY'
           from pathlib import Path

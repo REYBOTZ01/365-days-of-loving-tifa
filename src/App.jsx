@@ -58,6 +58,43 @@ function App() {
   const [updateInfo, setUpdateInfo] = useState(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
 
+    useEffect(() => {
+    if (!isSupabaseConfigured || !navigator.onLine) return
+
+    let active = true
+
+    const checkUpdate = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('app_releases')
+          .select('version, version_code, changelog, apk_path')
+          .eq('id', 1)
+          .eq('published', true)
+          .maybeSingle()
+
+        if (error) throw error
+        if (!active || !data || Number(data.version_code) <= 1) return
+
+        const { data: file } = supabase.storage
+          .from('apk-releases')
+          .getPublicUrl(data.apk_path)
+
+        if (active) {
+          setUpdateInfo({ ...data, downloadUrl: file.publicUrl })
+        }
+      } catch (error) {
+        console.warn('Update check failed:', error)
+      }
+    }
+
+    const timer = window.setTimeout(checkUpdate, 1500)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [])
+
   const admin = Boolean(session)
 
     useEffect(() => {

@@ -73,8 +73,7 @@ function App() {
           .maybeSingle()
 
         if (error) throw error
-        if (!active || !data || Number(data.version_code) <= 1) return
-
+        if (!active || !data || Number(data.version_code) <= 2) return
         const { data: file } = supabase.storage
           .from('apk-releases')
           .getPublicUrl(data.apk_path)

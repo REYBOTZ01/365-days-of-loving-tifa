@@ -788,6 +788,38 @@ setPushEnabled(permission.receive === 'granted')
       </div>
     )}
 
+        {updateInfo && !updateDismissed && (
+      <div className="overlay">
+        <div className="login-modal" role="dialog" aria-modal="true">
+          <div className="login-icon"><Cloud /></div>
+          <span className="mini-label">PEMBARUAN APLIKASI</span>
+          <h2>Versi baru tersedia 🩵</h2>
+          <p>Sayang Aku Ga? versi {updateInfo.version} sudah siap dipasang.</p>
+
+          {updateInfo.changelog && (
+            <div className="entry-content" style={{ whiteSpace: 'pre-wrap', margin: '16px 0' }}>
+              {updateInfo.changelog}
+            </div>
+          )}
+
+          <button
+            className="save-button login-submit"
+            onClick={() => window.open(updateInfo.downloadUrl, '_system')}
+          >
+            Update Sekarang
+          </button>
+
+          <button
+            className="text-button"
+            style={{ width: '100%', justifyContent: 'center', marginTop: 12 }}
+            onClick={() => setUpdateDismissed(true)}
+          >
+            Nanti Saja
+          </button>
+        </div>
+      </div>
+    )}
+    
     {notice && (
       <div className={`toast ${notice.type}`}>
         <span>{notice.type==='success'?'✓':'!'}</span>{notice.message}

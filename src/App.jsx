@@ -208,6 +208,7 @@ setPushEnabled(permission.receive === 'granted')
   }, [admin, online])
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) return
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return
 
     navigator.serviceWorker.ready.then(async registration => {

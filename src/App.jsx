@@ -55,6 +55,8 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [pushEnabled, setPushEnabled] = useState(false)
   const [pushBusy, setPushBusy] = useState(false)
+  const [updateInfo, setUpdateInfo] = useState(null)
+  const [updateDismissed, setUpdateDismissed] = useState(false)
 
   const admin = Boolean(session)
 

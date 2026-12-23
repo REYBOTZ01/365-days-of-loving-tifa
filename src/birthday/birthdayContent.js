@@ -40,8 +40,8 @@ Ada banyak hal yang ingin kusampaikan, banyak rasa yang ingin kusimpan dalam kat
     }
   ],
 
-  photoSecret: 'AHAHAHA INI FOTO KITA DIBILANG NIKAHAN SAMA ORANG-ORANG. SEMOGA NANTINYA UCAPAN MEREKA MENJADI NYATA YA SAYANGG. 🤍',
-
+  photoSecret: 'Hahaha, ini foto kita yang sampai dibilang nikahan sama orang-orang. Semoga suatu hari nanti, ucapan mereka bukan cuma jadi candaan, tetapi benar-benar menjadi kenyataan. 🤍',
+  
   lines: [
     'Terima kasih sudah lahir ke dunia ini.',
     'Terima kasih sudah menjadi Nur Latifah Qolbi.',
@@ -53,9 +53,9 @@ Ada banyak hal yang ingin kusampaikan, banyak rasa yang ingin kusimpan dalam kat
     'Dan aku ingin tetap menjadi orang yang merayakan bertambahnya usiamu.'
   ],
 
-  peak: 'Selamat ulang tahun, Tifa. Kalau dunia memberimu seribu alasan untuk menyerah, semoga aku bisa menjadi salah satu alasan untuk tetap tersenyum. Aku sayang kamu, hari ini, besok, dan pada setiap hari yang masih menunggu kita.',
+  peak: 'Selamat ulang tahun, Kasihku. Kalau dunia memberimu seribu alasan untuk menyerah, semoga aku bisa menjadi salah satu alasan untuk tetap tersenyum. Aku sayang kamu, hari ini, besok, dan pada setiap hari yang masih menunggu kita.',
 
   last: 'Terima kasih sudah menjadi bagian dari duniaku. Aku tidak bisa menjanjikan bahwa setiap hari akan selalu mudah, tetapi aku ingin melewati sebanyak mungkin hari itu bersamamu. Selamat bertambah usia, perempuan kesayanganku. Always, with you. — Rey',
 
-  starSecret: 'Kalau suatu hari kamu melihat langit dan menemukan satu bintang yang paling terang, anggap saja itu aku yang sedang mengingatkanmu: di antara miliaran kemungkinan, aku tetap bersyukur karena menemukan kamu. I love you, Tifa. 🤍'
+  starSecret: 'Kalau suatu hari kamu melihat langit dan menemukan satu bintang yang paling terang, anggap saja itu aku yang sedang mengingatkanmu: di antara miliaran kemungkinan, aku tetap bersyukur karena menemukan kamu. I love you, my salinkk cingtahh. 🤍'
 }

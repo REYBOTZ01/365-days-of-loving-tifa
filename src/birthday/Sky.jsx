@@ -15,7 +15,7 @@ for (let n = 1; heartPts.length < 365; n++) {
 const stars = heartPts.map(([hx, hy], i) => ({ x: (i % 15 + 0.5) / 15 + Math.sin(i * 12.9) * 0.018, y: (Math.floor(i / 15) + 0.5) / 25 + Math.cos(i * 7.7) * 0.012, hx, hy }))
 
 // Kalimat bintang jatuh. Ganti dengan kalimatmu sendiri.
-const wishes = ['Aku senang kamu ada.', 'Semoga umurmu yang baru lembut sama kamu.', 'Kalau capek, pulangnya ke aku ya.']
+const wishes = ['Aku bersyukur dunia menghadirkanmu, dan lebih bersyukur lagi karena aku diberi kesempatan untuk mengenalmu.', 'Semoga di usia barumu, dunia selalu punya cara untuk membahagiakanmu, bahkan lewat hal-hal kecil yang mungkin tidak pernah kamu minta.', 'Dan jika suatu hari dunia terasa terlalu berat, ingatlah bahwa kamu tidak harus menghadapinya sendirian. Aku ingin tetap menjadi tempatmu pulang.']
 // Titik-titik yang membentuk tulisan TIFA
 const segs = [[0,0,2,0],[1,0,1,4],[3,0,3,4],[4.5,0,4.5,4],[4.5,0,6,0],[4.5,2,5.7,2],[7,4,8,0],[8,0,9,4],[7.5,2.6,8.5,2.6]]
 const lens = segs.map(([a, b, c, d]) => Math.hypot(c - a, d - b)), total = lens.reduce((a, b) => a + b)

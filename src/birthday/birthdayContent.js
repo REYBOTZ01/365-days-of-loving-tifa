@@ -1,5 +1,9 @@
 export default {
-  opener: 'HAPPY BIRTHDAY, SAYANGKUU',
+  opener: `HAPPY BIRTHDAY, SAYANGKUU
+
+Hari ini, dunia merayakan seseorang yang diam-diam telah menjadi bagian paling indah dari duniaku.
+
+Ada banyak hal yang ingin kusampaikan, banyak rasa yang ingin kusimpan dalam kata-kata. Tapi sebagian darinya tertinggal di antara kenangan kita.`,
 
   photos: [
     {

@@ -36,7 +36,7 @@ function Envelope({ next }) {
 function DimLetter({ next }) {
   const text = `${C.opener}\n\nSisanya tersimpan di foto-foto ini. Bantu aku menyalakannya lagi.`
   const [n, setN] = useState(0), [lit, setLit] = useState([]), [fly, setFly] = useState(false), timer = useRef()
-  useEffect(() => { if (n >= text.length) return; const id = setTimeout(() => setN(n + 1), 45); return () => clearTimeout(id) }, [n])
+  useEffect(() => { if (n >= text.length) return; const id = setTimeout(() => { setN(n + 1); if (n % 2 === 0 && text[n]?.trim()) sfx('type') }, 45); return () => clearTimeout(id) }, [n])
   useEffect(() => () => clearTimeout(timer.current), [])
   const rub = e => { const i = document.elementFromPoint(e.clientX, e.clientY)?.dataset.dim; if (i && !lit.includes(i)) { setLit([...lit, i]); sfx('tap') } }
   return <div className="stage" onClick={() => setN(text.length)}>

@@ -24,9 +24,10 @@ function Memory({ i, opened, onOpen }) {
       d = Math.atan2(Math.sin(d), Math.cos(d))
       add(value.current + Math.abs(d) / (Math.PI * 1.9))
     }
+    if (dist > 3 && value.current < 1) sfx(['wipe', '', 'shine', '', 'curtain', 'draw', '', 'veil'][i], value.current)
     from.current = { ...b, start: a.start }
   }
-  const down = e => { const b = point(e); from.current = { ...b, start: b }; e.currentTarget.setPointerCapture(e.pointerId); if (i === 1 && !open) hold.onPointerDown(); if (i === 6 && !open) { sfx('tap'); add(value.current + 0.2) } }
+  const down = e => { const b = point(e); from.current = { ...b, start: b }; e.currentTarget.setPointerCapture(e.pointerId); if (i === 1 && !open) hold.onPointerDown(); if (i === 6 && !open) { sfx('knock'); add(value.current + 0.2) } }
   const up = () => { from.current = null; hold.onPointerUp() }
   const q = i === 1 ? Math.max(held, p) : p
   const veil = { opacity: 1 - q * 0.9 }
@@ -39,7 +40,7 @@ function Memory({ i, opened, onOpen }) {
         : <img src={`/birthday/0${i + 1}.jpg`} alt={C.photos[i].title} draggable="false" onLoad={e => setRatio(e.target.naturalWidth / e.target.naturalHeight)} onError={() => setMissing(true)} />}
       {!open && <div className={'veil v' + i} style={veil} />}
       {!open && i === 3 && [[22, 28], [74, 40], [42, 76]].map(([x, y], n) => !hit.includes(n) &&
-        <button key={n} className="pin" aria-label="Titik bintang" style={{ left: x + '%', top: y + '%' }} onPointerDown={e => { e.stopPropagation(); sfx('tap'); setHit([...hit, n]); add((hit.length + 1) / 3 + 0.001) }}>✦</button>)}
+        <button key={n} className="pin" aria-label="Titik bintang" style={{ left: x + '%', top: y + '%' }} onPointerDown={e => { e.stopPropagation(); sfx('ping', hit.length); setHit([...hit, n]); add((hit.length + 1) / 3 + 0.001) }}>✦</button>)}
     </div>
     <h2 className="serif">{open ? C.photos[i].title : hints[i]}</h2>
     <p className="story">{open ? C.photos[i].story : <progress value={q} max="1" />}</p>

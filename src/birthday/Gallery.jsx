@@ -36,7 +36,11 @@ function Memory({ i, opened, onOpen }) {
   if (i === 7) veil.transform = `translateY(${p * 100}%)`
   return <>
     <div style={{ '--r': ratio }} className="frame touch" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()}>
-      {back ? <p className="serif">{C.photoSecret}</p> : missing ? <p className="serif">Foto {i + 1}<br /><small>[taruh public/birthday/0{i + 1}.jpg]</small></p>
+      {missing ? <p className="serif">Foto {i + 1}<br /><small>[taruh public/birthday/0{i + 1}.jpg]</small></p>
+        : i === 2 ? <div className={'card' + (back ? ' flip' : '')}>
+          <img src={`/birthday/0${i + 1}.jpg`} alt={C.photos[i].title} draggable="false" onLoad={e => setRatio(e.target.naturalWidth / e.target.naturalHeight)} onError={() => setMissing(true)} />
+          <p className="back serif">{C.photoSecret}</p>
+        </div>
         : <img src={`/birthday/0${i + 1}.jpg`} alt={C.photos[i].title} draggable="false" onLoad={e => setRatio(e.target.naturalWidth / e.target.naturalHeight)} onError={() => setMissing(true)} />}
       {!open && <div className={'veil v' + i} style={veil} />}
       {!open && i === 3 && [[22, 28], [74, 40], [42, 76]].map(([x, y], n) => !hit.includes(n) &&

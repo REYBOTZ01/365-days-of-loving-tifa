@@ -54,13 +54,13 @@ jobs:
 
           content, code_count = re.subn(
               r'versionCode\s+\d+',
-              'versionCode 2',
+              'versionCode 3',
               content,
               count=1
           )
           content, name_count = re.subn(
               r'versionName\s+[\'"][^\'"]+[\'"]',
-              'versionName "1.0.1"',
+              'versionName "1.0.2"',
               content,
               count=1
           )
@@ -69,7 +69,7 @@ jobs:
               raise SystemExit("Versi Android gagal diatur!")
 
           path.write_text(content)
-          print("Versi Android: 1.0.1 (versionCode 2)")
+          print("Versi Android: 1.0.2 (versionCode 3)")
           PY
 
       - name: Generate custom Android app icon

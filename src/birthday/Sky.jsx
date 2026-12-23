@@ -14,6 +14,33 @@ for (let n = 1; heartPts.length < 365; n++) {
 }
 const stars = heartPts.map(([hx, hy], i) => ({ x: (i % 15 + 0.5) / 15 + Math.sin(i * 12.9) * 0.018, y: (Math.floor(i / 15) + 0.5) / 25 + Math.cos(i * 7.7) * 0.012, hx, hy }))
 
+// Kalimat bintang jatuh. Ganti dengan kalimatmu sendiri.
+const wishes = ['Aku senang kamu ada.', 'Semoga umurmu yang baru lembut sama kamu.', 'Kalau capek, pulangnya ke aku ya.']
+// Titik-titik yang membentuk tulisan TIFA
+const segs = [[0,0,2,0],[1,0,1,4],[3,0,3,4],[4.5,0,4.5,4],[4.5,0,6,0],[4.5,2,5.7,2],[7,4,8,0],[8,0,9,4],[7.5,2.6,8.5,2.6]]
+const lens = segs.map(([a, b, c, d]) => Math.hypot(c - a, d - b)), total = lens.reduce((a, b) => a + b)
+const namePts = stars.map((_, i) => {
+  let at = (i + 0.5) / 365 * total, k = 0
+  while (at > lens[k]) at -= lens[k++]
+  const [a, b, c, d] = segs[k], f = at / lens[k]
+  return [0.06 + (a + (c - a) * f) / 9 * 0.88, 0.34 + (b + (d - b) * f) / 4 * 0.24]
+})
+const ease = v => { const x = Math.max(0, Math.min(1, v)); return x * x * (3 - 2 * x) }
+
+function Shooting() {
+  const el = useRef(), count = useRef(0), [text, setText] = useState('')
+  useEffect(() => {
+    const fly = () => el.current?.animate?.([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { transform: 'translate(-85vw,30vh)', opacity: 0 }], { duration: 3800 })
+    const first = setTimeout(fly, 1500), id = setInterval(fly, 7000)
+    return () => { clearTimeout(first); clearInterval(id) }
+  }, [])
+  return <>
+    <button ref={el} className="touch" aria-label="Bintang jatuh" style={{ position: 'absolute', right: 0, top: '8%', width: 64, height: 64, padding: 0, border: 0, background: 'none', opacity: 0, zIndex: 2, fontSize: 26, textShadow: '0 0 12px #fff, 14px -7px 10px #7DE8FF' }}
+      onPointerDown={() => { sfx('magic'); setText(wishes[count.current++ % wishes.length]) }}>✦</button>
+    <p className="hint">{text || 'Ada bintang jatuh. Coba tangkap.'}</p>
+  </>
+}
+
 export function Sky({ next }) {
   const diary = useMemo(readDiary, []), notes = useMemo(() => new Map(diary.map((e, n) => [e.date, n])), [diary])
   const [phase, setPhase] = useState(0), [sel, setSel] = useState(null), canvas = useRef(), draw = useRef({ lit: 0, mix: 0 }), down = useRef(null)
@@ -28,10 +55,13 @@ export function Sky({ next }) {
       const s = draw.current, dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr) }
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h)
-      s.mix = s.phase === 2 ? (reduced() ? 1 : Math.min(1, s.mix + 0.008)) : 0
+      if (s.phase !== 2) s.since = 0; else if (!s.since) s.since = performance.now()
+      const t = s.since ? (performance.now() - s.since) / 1000 : 0
+      const toName = reduced() ? +(s.phase === 2) : ease(t / 2.5), toHeart = reduced() ? +(t > 3.5) : ease((t - 5) / 2.5)
       stars.forEach((st, i) => {
-        const note = notes.get(dateOf(i)), m = s.mix
-        const x = (st.x + (st.hx - st.x) * m) * w, y = (st.y + (st.hy - st.y) * m) * h
+        const note = notes.get(dateOf(i)), [nx, ny] = namePts[i]
+        const mx = st.x + (nx - st.x) * toName, my = st.y + (ny - st.y) * toName
+        const x = (mx + (st.hx - mx) * toHeart) * w, y = (my + (st.hy - my) * toHeart) * h
         g.globalAlpha = i < s.lit ? (note === undefined ? 0.45 : 1) : 0.1
         g.fillStyle = note === undefined ? '#7DE8FF' : '#FFC977'
         g.beginPath(); g.arc(x, y, note === undefined ? 1.6 : s.sel === note ? 6 : 3.8, 0, 7); g.fill()
@@ -57,6 +87,7 @@ export function Sky({ next }) {
       onPointerUp={e => { stop(); if (phase === 1 && e.timeStamp - down.current < 500) tap(e) }} onPointerCancel={stop} onContextMenu={e => e.preventDefault()} />
     {phase === 0 && <p className="hint">Tahan layar untuk menyalakan bintang ({Math.floor(p * 365)}/365)</p>}
     {phase === 1 && <>
+      {sel === null && <Shooting />}
       {sel !== null ? <article className="note appear"><b>{pretty(diary[sel].date)}</b><p className="serif">{diary[sel].content}</p>
         <div><button className="ghost" disabled={!sel} onClick={() => setSel(sel - 1)}>‹ Sebelumnya</button>
           <button className="ghost" onClick={() => setSel(null)}>Tutup</button>
@@ -64,7 +95,7 @@ export function Sky({ next }) {
         : diary.length > 0 && <button className="ghost" onClick={() => setSel(0)}>Baca catatan pertama (atau sentuh bintang jingga)</button>}
       <button className="touch" style={{ '--p': q }} {...heart}>Tahan untuk mengumpulkan bintang {q > 0 && `${Math.round(q * 100)}%`}</button>
     </>}
-    {phase === 2 && <div className="climax late">
+    {phase === 2 && <div className="climax late" style={{ animationDelay: '7s' }}>
       <p className="serif">{diary.length ? `Ada ${diary.length} hari yang sempat aku tulis. ` : ''}Yang tidak tertulis bukan berarti kosong.</p>
       <p className="serif">{C.peak}</p>
       <button onClick={next}>Simpan langitnya di amplop</button></div>}

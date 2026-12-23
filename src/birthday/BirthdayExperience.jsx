@@ -33,21 +33,38 @@ function Envelope({ next }) {
   </div>
 }
 
+const hidden = ['Cahayaku tercecer,', 'di delapan kenangan itu.', 'Tangkap semuanya, ya.']
 function DimLetter({ next }) {
   const text = `${C.opener}\n\nSisanya tersimpan di foto-foto ini. Bantu aku menyalakannya lagi.`
-  const [n, setN] = useState(0), [lit, setLit] = useState([]), [fly, setFly] = useState(false), timer = useRef()
-  useEffect(() => { if (n >= text.length) return; const id = setTimeout(() => { setN(n + 1); if (n % 2 === 0 && text[n]?.trim()) sfx('type') }, 45); return () => clearTimeout(id) }, [n])
+  const [n, setN] = useState(0), [rubbed, setRubbed] = useState([0, 0, 0]), [got, setGot] = useState([]), last = useRef(null), timer = useRef()
+  const typed = n >= text.length, lit = rubbed.every(v => v >= 1)
+  useEffect(() => { if (typed) return; const id = setTimeout(() => { setN(n + 1); if (n % 2 === 0 && text[n]?.trim()) sfx('type') }, 45); return () => clearTimeout(id) }, [n])
   useEffect(() => () => clearTimeout(timer.current), [])
-  const rub = e => { const i = document.elementFromPoint(e.clientX, e.clientY)?.dataset.dim; if (i && !lit.includes(i)) { setLit([...lit, i]); sfx('tap') } }
+  const rub = e => {
+    const el = document.elementFromPoint(e.clientX, e.clientY), a = last.current
+    last.current = { x: e.clientX, y: e.clientY }
+    const i = el?.dataset.dim
+    if (!a || i === undefined || rubbed[i] >= 1) return
+    const v = rubbed[i] + Math.hypot(e.clientX - a.x, e.clientY - a.y) / (el.clientWidth * 1.8)
+    setRubbed(rubbed.map((old, k) => k === +i ? v : old)); sfx(v >= 1 ? 'magic' : 'wipe')
+  }
+  const catchLight = k => {
+    if (got.includes(k)) return
+    sfx('ping', got.length); setGot([...got, k])
+    if (got.length === 7) timer.current = setTimeout(next, 1400)
+  }
+  if (lit && got.length >= 0 && typed) return <div className="stage">
+    <p className="serif">{hidden.join(' ')}</p>
+    <div className="catch">{[[18, 14], [68, 8], [44, 30], [84, 40], [14, 52], [60, 58], [30, 80], [78, 84]].map(([x, y], k) => !got.includes(k) &&
+      <button key={k} className="orb fly touch" aria-label="Tangkap cahaya" style={{ left: x + '%', top: y + '%', animationDelay: `-${k * 0.7}s` }} onPointerDown={() => catchLight(k)} />)}</div>
+    <p className="hint">{got.length}/8 cahaya tertangkap</p>
+  </div>
   return <div className="stage" onClick={() => setN(text.length)}>
-    <div ref={el => { if (el && n < text.length) el.scrollTop = el.scrollHeight }} className="letter serif">{text.slice(0, n)}
-      {n >= text.length && <div className="touch" onPointerMove={rub} onPointerDown={e => { e.currentTarget.releasePointerCapture?.(e.pointerId); rub(e) }}>
-        {[0, 1, 2].map(i => <span key={i} data-dim={i} className={'dim' + (lit.includes(String(i)) ? ' lit' : '')}>· · · — · · — · · ·</span>)}
-      </div>}
-    </div>
-    {fly && Array.from({ length: 8 }, (_, i) => <i key={i} className="spark" style={{ '--a': `${i * 45}deg` }} />)}
-    <p className="hint">{n < text.length ? 'Ketuk untuk mempercepat' : 'Usap bagian yang redup'}</p>
-    {n >= text.length && <button disabled={fly} onClick={() => { setFly(true); sfx('whoosh'); timer.current = setTimeout(next, 1300) }}>Lepaskan delapan cahaya</button>}
+    <div ref={el => { if (el && !typed) el.scrollTop = el.scrollHeight }} className="letter serif">{text.slice(0, n)}</div>
+    {typed && <div className="touch rub" onPointerDown={e => { e.currentTarget.releasePointerCapture?.(e.pointerId); last.current = null; rub(e) }} onPointerMove={rub} onPointerUp={() => { last.current = null }}>
+      {hidden.map((t, i) => <span key={i} data-dim={i} className={'serif dim' + (rubbed[i] >= 1 ? ' lit' : '')} style={{ opacity: 0.12 + Math.min(1, rubbed[i]) * 0.88 }}>{t}</span>)}
+    </div>}
+    <p className="hint">{typed ? 'Usap tiap baris redup sampai menyala' : 'Ketuk untuk mempercepat'}</p>
   </div>
 }
 

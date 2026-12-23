@@ -33,3 +33,6 @@
 @keyframes bin{from{opacity:0;transform:translateY(8px)}}@keyframes drift{to{background-position:130px 170px}}@keyframes fly{to{transform:rotate(var(--a)) translateY(-42vh);opacity:0}}@keyframes flicker{to{height:56px}}@keyframes smoke{to{transform:translate(20px,-80px) scaleX(3);opacity:0}}@keyframes wind{to{left:120%}}@keyframes fold{from{transform:scale(2);opacity:0}}
 @media(prefers-reduced-motion:reduce){.bday *{animation-name:bin!important;animation-iteration-count:1!important;transition:opacity .3s!important}.sky canvas.far{transform:none}}
 .bday .letter.serif{font-size:15px}.letter .line{padding:4px}
+.rub{width:min(100%,360px);flex-shrink:0}.rub .dim{padding:12px}
+.catch{position:relative;width:min(100%,340px);height:46vh;flex-shrink:0}.bday .catch button.orb{position:absolute;width:58px;height:58px;margin:-29px;animation:float 2.6s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(16px,-20px)}}

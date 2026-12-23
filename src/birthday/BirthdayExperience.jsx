@@ -30,7 +30,6 @@ function Envelope({ next }) {
         onPointerUp={e => { hold.onPointerUp(); if (warm && y.current - e.clientY > 50) go() }}>✦</button>}
     </div>
     <p className="hint">{open ? '' : warm ? 'Segelnya hangat. Geser ke atas.' : 'Tahan segelnya'}</p>
-    {!open && <button className="ghost" onClick={go}>Buka dengan ketukan saja</button>}
   </div>
 }
 
@@ -41,7 +40,7 @@ function DimLetter({ next }) {
   useEffect(() => () => clearTimeout(timer.current), [])
   const rub = e => { const i = document.elementFromPoint(e.clientX, e.clientY)?.dataset.dim; if (i && !lit.includes(i)) { setLit([...lit, i]); sfx('tap') } }
   return <div className="stage" onClick={() => setN(text.length)}>
-    <div className="letter serif">{text.slice(0, n)}
+    <div ref={el => { if (el && n < text.length) el.scrollTop = el.scrollHeight }} className="letter serif">{text.slice(0, n)}
       {n >= text.length && <div className="touch" onPointerMove={rub} onPointerDown={e => { e.currentTarget.releasePointerCapture?.(e.pointerId); rub(e) }}>
         {[0, 1, 2].map(i => <span key={i} data-dim={i} className={'dim' + (lit.includes(String(i)) ? ' lit' : '')}>· · · — · · — · · ·</span>)}
       </div>}

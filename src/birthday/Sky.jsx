@@ -66,7 +66,7 @@ export function Sky({ next }) {
     </>}
     {phase === 2 && <div className="climax late">
       <p className="serif">{diary.length ? `Ada ${diary.length} hari yang sempat aku tulis. ` : ''}Yang tidak tertulis bukan berarti kosong.</p>
-      <p className="serif">{C.peak}</p><h2 className="serif">Selamat ulang tahun, Tifa.</h2>
+      <p className="serif">{C.peak}</p>
       <button onClick={next}>Simpan langitnya di amplop</button></div>}
   </div>
 }

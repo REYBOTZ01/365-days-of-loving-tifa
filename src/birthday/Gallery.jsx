@@ -5,7 +5,7 @@ import { sfx, useHold } from './lib.js'
 const hints = ['Usap embunnya', 'Tahan sampai jernih', 'Geser senter ke sekeliling foto', 'Ketuk tiga titik bintang', 'Geser tirai ke samping', 'Gambar lingkaran di foto', 'Ketuk lima kali, seperti mengetuk pintu', 'Tarik selubung ke bawah']
 
 function Memory({ i, opened, onOpen }) {
-  const [p, setP] = useState(opened ? 1 : 0), [pos, setPos] = useState({ x: 50, y: 50 }), [hit, setHit] = useState([]), [missing, setMissing] = useState(false), [back, setBack] = useState(false)
+  const [p, setP] = useState(opened ? 1 : 0), [pos, setPos] = useState({ x: 50, y: 50 }), [hit, setHit] = useState([]), [missing, setMissing] = useState(false), [back, setBack] = useState(false), [ratio, setRatio] = useState(1)
   const from = useRef(null), value = useRef(p)
   const add = v => { if (value.current >= 1) return; value.current = Math.min(1, v); setP(value.current); if (value.current === 1) { sfx('magic'); onOpen() } }
   const [held, hold] = useHold(2000, () => add(1))
@@ -34,16 +34,15 @@ function Memory({ i, opened, onOpen }) {
   if (i === 4) veil.transform = `translateX(${p * 100}%)`
   if (i === 7) veil.transform = `translateY(${p * 100}%)`
   return <>
-    <div className="frame touch" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()}>
+    <div style={{ '--r': ratio }} className="frame touch" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={e => e.preventDefault()}>
       {back ? <p className="serif">{C.photoSecret}</p> : missing ? <p className="serif">Foto {i + 1}<br /><small>[taruh public/birthday/0{i + 1}.jpg]</small></p>
-        : <img src={`/birthday/0${i + 1}.jpg`} alt={C.photos[i].title} draggable="false" onError={() => setMissing(true)} />}
+        : <img src={`/birthday/0${i + 1}.jpg`} alt={C.photos[i].title} draggable="false" onLoad={e => setRatio(e.target.naturalWidth / e.target.naturalHeight)} onError={() => setMissing(true)} />}
       {!open && <div className={'veil v' + i} style={veil} />}
       {!open && i === 3 && [[22, 28], [74, 40], [42, 76]].map(([x, y], n) => !hit.includes(n) &&
         <button key={n} className="pin" aria-label="Titik bintang" style={{ left: x + '%', top: y + '%' }} onPointerDown={e => { e.stopPropagation(); sfx('tap'); setHit([...hit, n]); add((hit.length + 1) / 3 + 0.001) }}>✦</button>)}
     </div>
     <h2 className="serif">{open ? C.photos[i].title : hints[i]}</h2>
     <p className="story">{open ? C.photos[i].story : <progress value={q} max="1" />}</p>
-    {!open && <button className="ghost" onClick={() => add(1)}>Sulit? Buka dengan ketukan</button>}
     {open && i === 2 && <button className="ghost" onClick={() => { sfx('magic'); setBack(!back) }}>Balik foto</button>}
   </>
 }

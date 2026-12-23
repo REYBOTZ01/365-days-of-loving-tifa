@@ -22,15 +22,15 @@ export function startAudio() {
   const AC = window.AudioContext || window.webkitAudioContext
   if (!AC) return
   if (ctx) return void ctx.resume()
-  ctx = new AC(); out = ctx.createGain(); out.gain.value = level; out.connect(ctx.destination)
+  ctx = new AC(); out = ctx.createGain(); out.gain.value = level * 3.5; const comp = ctx.createDynamicsCompressor(); out.connect(comp).connect(ctx.destination); document.addEventListener("pointerup", () => ctx?.resume())
   const fallback = () => {
     if (!ctx || amb.length) return
     amb = [110, 164.8, 220.3].map(f => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; g.gain.value = 0.025; o.connect(g).connect(out); o.start(); return o })
   }
-  music = new Audio('/birthday/music.mp3'); music.loop = true; music.volume = level * 0.5
+  music = new Audio('/birthday/music.mp3'); music.loop = true; music.volume = level * 0.2
   music.play().catch(fallback)
 }
-export function setLevel(v) { level = v; if (out) out.gain.value = v; if (music) music.volume = v * 0.5 }
+export function setLevel(v) { level = v; if (out) out.gain.value = v * 3.5; if (music) music.volume = v * 0.2 }
 export function pauseAudio(p) { if (!ctx) return; p ? ctx.suspend() : ctx.resume(); if (music) p ? music.pause() : music.play().catch(() => {}) }
 export function stopAudio() { music?.pause(); amb.forEach(o => o.stop()); ctx?.close(); ctx = out = music = null; amb = []; last = {} }
 

@@ -247,3 +247,53 @@
     padding: 17px;
   }
 }
+.daily-archive {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #dcecf5;
+  border-radius: 14px;
+  background: #f8fcff;
+}
+
+.daily-archive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.daily-archive-header h3 {
+  margin: 0;
+  color: #416d88;
+  font-size: 15px;
+}
+
+.daily-archive-date {
+  margin: 4px;
+  padding: 8px 12px;
+  border: 1px solid #dcecf5;
+  border-radius: 9px;
+  background: white;
+  color: #5687a4;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.daily-archive-date:active {
+  background: #eaf6fc;
+}
+
+.daily-archive-detail {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #dcecf5;
+}
+
+.daily-archive-detail h4 {
+  margin: 0 0 12px;
+  color: #416d88;
+  font-size: 13px;
+  line-height: 1.7;
+}

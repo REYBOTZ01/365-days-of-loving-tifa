@@ -681,6 +681,56 @@ function App() {
     }
     }, [modalDate, Boolean(entries[modalDate]), online, admin])
 
+    useEffect(() => {
+    if (!modalDate || !online || !isSupabaseConfigured) {
+      setReadReceipts([])
+      return
+    }
+
+    let active = true
+
+    const loadReadReceipts = async () => {
+      const { data, error } = await supabase
+        .from('love_read_receipts')
+        .select('id, entry_date, target_type, reply_id, reader_role, read_at')
+        .eq('entry_date', modalDate)
+
+      if (!active) return
+
+      if (error) {
+        console.error('Gagal memuat status dibaca:', error)
+        return
+      }
+
+      setReadReceipts(data || [])
+    }
+
+    loadReadReceipts()
+
+    const channel = supabase
+      .channel('love-read-receipts-' + modalDate)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'love_read_receipts',
+        filter: 'entry_date=eq.' + modalDate
+      }, payload => {
+        if (!active) return
+
+        setReadReceipts(current =>
+          current.some(item => item.id === payload.new.id)
+            ? current
+            : [...current, payload.new]
+        )
+      })
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [modalDate, online, isSupabaseConfigured])
+  
   useEffect(() => {
     if (!modalDate || !selectedEntry || !online) return
 

@@ -1011,6 +1011,78 @@ async function openDailyArchiveDate(date) {
                 </p>
               )}
             </div>
+                        <button
+              className="text-button"
+              type="button"
+              onClick={loadDailyArchive}
+              disabled={dailyArchiveLoading}
+            >
+              {dailyArchiveLoading ? 'Memuat arsip...' : 'Lihat arsip pertanyaan'}
+            </button>
+
+            {dailyArchiveOpen && (
+              <div className="daily-archive">
+                <div className="daily-archive-header">
+                  <h3>Arsip pertanyaan 💙</h3>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setDailyArchiveOpen(false)
+                      setDailyArchiveDate(null)
+                      setDailyArchiveAnswers([])
+                    }}
+                  >
+                    Tutup
+                  </button>
+                </div>
+
+                {dailyArchive.map(item => (
+                  <button
+                    type="button"
+                    className="daily-archive-date"
+                    key={item.question_date}
+                    onClick={() => openDailyArchiveDate(item.question_date)}
+                  >
+                    {item.question_date}
+                  </button>
+                ))}
+
+                {dailyArchiveDate && (
+                  <div className="daily-archive-detail">
+                    <h4>
+                      {dailyArchive.find(
+                        item => item.question_date === dailyArchiveDate
+                      )?.question_text}
+                    </h4>
+
+                    {dailyArchiveLoading ? (
+                      <p>Memuat jawaban...</p>
+                    ) : (
+                      <>
+                        {dailyArchiveAnswers.map(answer => (
+                          <article
+                            className="daily-answer-item"
+                            key={answer.id}
+                          >
+                            <b>
+                              {answer.author_role === 'admin' ? 'Rey' : 'Tifa'}
+                            </b>
+                            <p>{answer.answer_text}</p>
+                          </article>
+                        ))}
+
+                        {dailyArchiveAnswers.length < 2 && (
+                          <p className="replies-empty">
+                            Jawaban pasangan masih terkunci. 🩵
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <p>Pertanyaan hari ini belum tersedia.</p>

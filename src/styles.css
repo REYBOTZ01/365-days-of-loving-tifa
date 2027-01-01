@@ -154,3 +154,10 @@
     gap: 4px;
   }
 }
+.read-status {
+  margin-top: 7px;
+  text-align: right;
+  color: #69afd5;
+  font-size: 9px;
+  font-weight: 600;
+}

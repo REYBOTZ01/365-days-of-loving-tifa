@@ -501,7 +501,34 @@ setPushEnabled(permission.receive === 'granted')
 
     showNotice('Catatan berhasil dihapus.')
   }
+    async function sendReply(e) {
+    e.preventDefault()
+    if (!modalDate || !entries[modalDate] || !replyDraft.trim() || !online || replyBusy) return
 
+    setReplyBusy(true)
+    const row = {
+      entry_date: modalDate,
+      author_role: admin ? 'admin' : 'visitor',
+      content: replyDraft.trim()
+    }
+
+    const { data, error } = await supabase
+      .from('love_replies')
+      .insert(row)
+      .select('id, entry_date, author_role, content, created_at')
+      .single()
+
+    setReplyBusy(false)
+
+    if (error) {
+      showNotice('Balasan gagal dikirim: ' + error.message, 'error')
+      return
+    }
+
+    setReplies(current => current.some(item => item.id === data.id) ? current : [...current, data])
+    setReplyDraft('')
+    showNotice(admin ? 'Balasan untuk Tifa berhasil dikirim. 💙' : 'Balasan berhasil dikirim ke Rey. 💙')
+    }
   async function signIn(e) {
     e.preventDefault()
     if (!supabase) return

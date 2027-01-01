@@ -584,6 +584,44 @@ function App() {
     showNotice('Kamu sudah keluar dari mode admin.')
   }
 
+  async function markAsRead(targetType, replyId = null) {
+  if (!modalDate || !online || !isSupabaseConfigured) return
+
+  const readerRole = admin ? 'admin' : 'visitor'
+
+  const { error } = await supabase
+    .from('love_read_receipts')
+    .insert({
+      entry_date: modalDate,
+      target_type: targetType,
+      reply_id: replyId,
+      reader_role: readerRole
+    })
+
+  if (error && error.code !== '23505') {
+    console.error('Gagal menyimpan status dibaca:', error)
+    return
+  }
+
+  setReadReceipts(current => {
+    const exists = current.some(item =>
+      item.target_type === targetType &&
+      item.reply_id === replyId &&
+      item.reader_role === readerRole
+    )
+
+    if (exists) return current
+
+    return [...current, {
+      entry_date: modalDate,
+      target_type: targetType,
+      reply_id: replyId,
+      reader_role: readerRole,
+      read_at: new Date().toISOString()
+    }]
+  })
+  }
+
   const selectedEntry = modalDate ? entries[modalDate] : null
   const canEdit = admin && (!selectedEntry || editing)
     useEffect(() => {

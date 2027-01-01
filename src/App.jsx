@@ -659,6 +659,42 @@ function App() {
     setDailyAnswers(data || [])
     showNotice('Jawaban berhasil disimpan. 💙')
     }
+  async function loadDailyArchive() {
+  setDailyArchiveLoading(true)
+
+  const { data, error } = await supabase.rpc('get_daily_question_archive')
+
+  setDailyArchiveLoading(false)
+
+  if (error) {
+    showNotice('Arsip gagal dimuat.', 'error')
+    return
+  }
+
+  setDailyArchive(data || [])
+  setDailyArchiveOpen(true)
+}
+
+async function openDailyArchiveDate(date) {
+  setDailyArchiveDate(date)
+  setDailyArchiveAnswers([])
+  setDailyArchiveLoading(true)
+
+  const { data, error } = await supabase
+    .from('daily_answers')
+    .select('id, author_role, answer_text, created_at')
+    .eq('question_date', date)
+    .order('created_at', { ascending: true })
+
+  setDailyArchiveLoading(false)
+
+  if (error) {
+    showNotice('Jawaban arsip gagal dimuat.', 'error')
+    return
+  }
+
+  setDailyArchiveAnswers(data || [])
+}
   
   async function signIn(e) {
     e.preventDefault()

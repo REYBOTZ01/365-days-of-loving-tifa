@@ -232,6 +232,52 @@ function App() {
   }, [authReady, session?.user?.id])
 
   useEffect(() => {
+    if (!authReady || !online || !isSupabaseConfigured) return
+
+    let cancelled = false
+
+    const loadDailyQuestion = async () => {
+      setDailyQuestionLoading(true)
+
+      try {
+        const { data, error } = await supabase.rpc('get_today_daily_question')
+        if (error) throw error
+
+        const question = Array.isArray(data) ? data[0] : data
+        if (!question || cancelled) return
+
+        setDailyQuestion(question)
+
+        const { data: answers, error: answersError } = await supabase
+          .from('daily_answers')
+          .select('id, question_date, author_role, answer_text, created_at, updated_at')
+          .eq('question_date', question.question_date)
+          .order('created_at', { ascending: true })
+
+        if (answersError) throw answersError
+        if (cancelled) return
+
+        setDailyAnswers(answers || [])
+
+        const myAnswer = (answers || []).find(
+          answer => answer.author_role === (admin ? 'admin' : 'visitor')
+        )
+
+        setDailyAnswerDraft(myAnswer?.answer_text || '')
+      } catch (error) {
+        console.error('Gagal memuat pertanyaan harian:', error)
+        showNotice('Pertanyaan harian gagal dimuat.', 'error')
+      } finally {
+        if (!cancelled) setDailyQuestionLoading(false)
+      }
+    }
+
+    loadDailyQuestion()
+
+    return () => { cancelled = true }
+  }, [authReady, admin, online])
+  
+  useEffect(() => {
     if (!admin || !online || !isSupabaseConfigured) return
 
     let cancelled = false

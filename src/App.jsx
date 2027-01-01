@@ -57,6 +57,10 @@ function App() {
   const [pushBusy, setPushBusy] = useState(false)
   const [updateInfo, setUpdateInfo] = useState(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [replies, setReplies] = useState([])
+  const [replyDraft, setReplyDraft] = useState('')
+  const [repliesLoading, setRepliesLoading] = useState(false)
+  const [replyBusy, setReplyBusy] = useState(false)
 
     useEffect(() => {
     if (!isSupabaseConfigured || !navigator.onLine) return
@@ -73,7 +77,7 @@ function App() {
           .maybeSingle()
 
         if (error) throw error
-        if (!active || !data || Number(data.version_code) <= 2) return
+        if (!active || !data || Number(data.version_code) <= 3) return
         const { data: file } = supabase.storage
           .from('apk-releases')
           .getPublicUrl(data.apk_path)
@@ -97,58 +101,71 @@ function App() {
   const admin = Boolean(session)
 
     useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
+  if (!Capacitor.isNativePlatform() || !authReady) return
 
-    let registrationListener
-    let errorListener
+  let registrationListener
+  let errorListener
 
-    const setupPush = async () => {
-      try {
-        const permission = await PushNotifications.checkPermissions()
-setPushEnabled(permission.receive === 'granted')
-        
-        await PushNotifications.createChannel({
-          id: 'love_notes',
-          name: 'Catatan cinta',
-          description: 'Notifikasi catatan cinta terbaru',
-          importance: 5,
-          visibility: 1,
-          sound: 'default',
-          vibration: true
-        })
+  const setupPush = async () => {
+    try {
+      const permission = await PushNotifications.checkPermissions()
+      setPushEnabled(permission.receive === 'granted')
 
-        registrationListener = await PushNotifications.addListener(
-          'registration',
-          async token => {
-            console.log('FCM token berhasil didapat')
+      await PushNotifications.createChannel({
+        id: 'love_notes',
+        name: 'Catatan cinta',
+        description: 'Notifikasi catatan cinta terbaru',
+        importance: 5,
+        visibility: 1,
+        sound: 'default',
+        vibration: true
+      })
 
-            const { error } = await supabase.functions.invoke('love-fcm', {
-              body: {
-                action: 'register',
-                token: token.value
-              }
-            })
+      await PushNotifications.createChannel({
+        id: 'love_replies',
+        name: 'Balasan cinta',
+        description: 'Notifikasi balasan dari pasangan',
+        importance: 5,
+        visibility: 1,
+        sound: 'default',
+        vibration: true
+      })
 
-            if (error) console.error('Gagal menyimpan FCM token:', error)
-          }
-        )
+      registrationListener = await PushNotifications.addListener(
+        'registration',
+        async token => {
+          const { error } = await supabase.functions.invoke('love-fcm', {
+            body: {
+              action: 'register',
+              token: token.value,
+              recipient_role: admin ? 'admin' : 'visitor'
+            }
+          })
 
-        errorListener = await PushNotifications.addListener(
-          'registrationError',
-          error => console.error('FCM registration error:', error)
-        )
-      } catch (error) {
-        console.error('Push setup error:', error)
+          if (error) console.error('Gagal menyimpan FCM token:', error)
+        }
+      )
+
+      errorListener = await PushNotifications.addListener(
+        'registrationError',
+        error => console.error('FCM registration error:', error)
+      )
+
+      if (permission.receive === 'granted') {
+        await PushNotifications.register()
       }
+    } catch (error) {
+      console.error('Push setup error:', error)
     }
+  }
 
-    setupPush()
+  setupPush()
 
-    return () => {
-      registrationListener?.remove()
-      errorListener?.remove()
-    }
-  }, [])
+  return () => {
+    registrationListener?.remove()
+    errorListener?.remove()
+  }
+}, [admin, authReady])
   
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)
@@ -349,8 +366,9 @@ setPushEnabled(permission.receive === 'granted')
 
       const { error } = await supabase.functions.invoke('love-push', {
         body: {
-          action: 'subscribe',
-          subscription
+        action: 'subscribe',
+        subscription,
+        recipient_role: admin ? 'admin' : 'visitor'
         }
       })
 
@@ -497,7 +515,52 @@ setPushEnabled(permission.receive === 'granted')
 
     showNotice('Catatan berhasil dihapus.')
   }
+    async function sendReply(e) {
+    e.preventDefault()
+    if (!modalDate || !entries[modalDate] || !replyDraft.trim() || !online || replyBusy) return
 
+    setReplyBusy(true)
+    const row = {
+      entry_date: modalDate,
+      author_role: admin ? 'admin' : 'visitor',
+      content: replyDraft.trim()
+    }
+
+    const { data, error } = await supabase
+      .from('love_replies')
+      .insert(row)
+      .select('id, entry_date, author_role, content, created_at')
+      .single()
+
+    setReplyBusy(false)
+
+    if (error) {
+      showNotice('Balasan gagal dikirim: ' + error.message, 'error')
+      return
+    }
+
+    setReplies(current => current.some(item => item.id === data.id) ? current : [...current, data])
+    const pushResults = await Promise.all([
+      supabase.functions.invoke('love-push', {
+        body: {
+          action: 'reply-notify',
+          reply_id: data.id
+        }
+      }),
+      supabase.functions.invoke('love-fcm', {
+        body: {
+          action: 'reply-notify',
+          reply_id: data.id
+        }
+      })
+    ])
+
+    pushResults.forEach(({ error }) => {
+      if (error) console.error('Gagal mengirim notifikasi balasan:', error)
+    })
+    setReplyDraft('')
+    showNotice(admin ? 'Balasan untuk Tifa berhasil dikirim. 💙' : 'Balasan berhasil dikirim ke Rey. 💙')
+    }
   async function signIn(e) {
     e.preventDefault()
     if (!supabase) return
@@ -522,7 +585,62 @@ setPushEnabled(permission.receive === 'granted')
 
   const selectedEntry = modalDate ? entries[modalDate] : null
   const canEdit = admin && (!selectedEntry || editing)
+    useEffect(() => {
+    if (!modalDate || !entries[modalDate] || !isSupabaseConfigured || !online) {
+      setReplies([])
+      setRepliesLoading(false)
+      return
+    }
 
+    let active = true
+    setRepliesLoading(true)
+
+    const loadReplies = async () => {
+      const { data, error } = await supabase
+        .from('love_replies')
+        .select('id, entry_date, author_role, content, created_at')
+        .eq('entry_date', modalDate)
+        .order('created_at', { ascending: true })
+
+      if (!active) return
+
+      if (error) {
+        showNotice('Gagal memuat balasan: ' + error.message, 'error')
+      } else {
+        setReplies(data || [])
+      }
+
+      setRepliesLoading(false)
+    }
+
+    loadReplies()
+
+    const channel = supabase.channel('love-replies-' + modalDate)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'love_replies',
+        filter: 'entry_date=eq.' + modalDate
+      }, payload => {
+        if (!active) return
+
+        setReplies(current =>
+          current.some(item => item.id === payload.new.id)
+            ? current
+            : [...current, payload.new]
+        )
+
+        if (admin && payload.new.author_role === 'visitor') {
+          showNotice('Tifa baru saja membalas catatan ini. 💙')
+        }
+      })
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [modalDate, Boolean(entries[modalDate]), online, admin])
   return <div className="app-shell">
     <div className="sky-glow glow-one" />
     <div className="sky-glow glow-two" />
@@ -740,6 +858,59 @@ setPushEnabled(permission.receive === 'granted')
                   ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(selectedEntry.created_at))
                   : 'pada hari itu'}
               </div>
+                            <section className="replies-panel">
+                <div className="replies-heading">
+                  <div>
+                    <span className="mini-label">A LITTLE SPACE FOR TWO</span>
+                    <h3>Balasan untuk catatan ini</h3>
+                  </div>
+                  <span className="replies-count">{replies.length}</span>
+                </div>
+
+                {repliesLoading && <p className="replies-empty">Memuat percakapan...</p>}
+
+                {!repliesLoading && replies.length === 0 && (
+                  <p className="replies-empty">Belum ada balasan. Tifa bisa mulai dari sini. 🩵</p>
+                )}
+
+                <div className="replies-list">
+                  {replies.map(reply => (
+                    <article className={'reply-item ' + (reply.author_role === 'admin' ? 'reply-from-admin' : 'reply-from-visitor')} key={reply.id}>
+                      <div className="reply-meta">
+                        <b>{reply.author_role === 'admin' ? 'Rey' : 'Tifa'}</b>
+                        <time>
+                          {new Intl.DateTimeFormat('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          }).format(new Date(reply.created_at))}
+                        </time>
+                      </div>
+                      <p>{reply.content}</p>
+                    </article>
+                  ))}
+                </div>
+
+                <form className="reply-form" onSubmit={sendReply}>
+                  <textarea
+                    value={replyDraft}
+                    onChange={e => setReplyDraft(e.target.value)}
+                    placeholder={admin ? 'Tulis balasan untuk Tifa...' : 'Tulis balasan untuk Rey...'}
+                    rows={3}
+                    maxLength={2000}
+                    disabled={!online || replyBusy}
+                  />
+                  <div className="reply-form-bottom">
+                    <span>{replyDraft.length}/2000</span>
+                    <button className="save-button" type="submit" disabled={!replyDraft.trim() || !online || replyBusy}>
+                      {replyBusy ? <LoaderCircle className="spin" size={15}/> : <Heart size={14}/>}
+                      Kirim balasan
+                    </button>
+                  </div>
+                  {!online && <p className="replies-offline">Balasan membutuhkan koneksi internet.</p>}
+                </form>
+              </section>
               {admin && (
                 <div className="admin-entry-actions">
                   <button className="edit-button" onClick={() => setEditing(true)}><Pencil size={14}/> Edit catatan</button>

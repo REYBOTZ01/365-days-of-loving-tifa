@@ -61,6 +61,7 @@ function App() {
   const [replyDraft, setReplyDraft] = useState('')
   const [repliesLoading, setRepliesLoading] = useState(false)
   const [replyBusy, setReplyBusy] = useState(false)
+  const [readReceipts, setReadReceipts] = useState([])
 
     useEffect(() => {
     if (!isSupabaseConfigured || !navigator.onLine) return

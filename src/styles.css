@@ -161,3 +161,89 @@
   font-size: 9px;
   font-weight: 600;
 }
+.daily-question-card {
+  margin: 28px 0;
+  padding: 24px;
+  border: 1px solid #dcecf5;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f1f9ff);
+  box-shadow: 0 8px 28px rgba(100, 160, 190, 0.08);
+}
+
+.daily-question-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.daily-question-date {
+  color: #91aebf;
+  font-size: 10px;
+}
+
+.daily-question-card h2 {
+  margin: 14px 0;
+  color: #416d88;
+  font-size: 20px;
+}
+
+.daily-question-card h3 {
+  margin: 0 0 18px;
+  color: #5687a4;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.daily-question-card form textarea {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 13px;
+  border: 1px solid #dcecf5;
+  border-radius: 12px;
+  outline: none;
+  background: white;
+  color: #416d88;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.daily-question-card form textarea:focus {
+  border-color: #8bc8e8;
+  box-shadow: 0 0 0 3px #e4f5ff;
+}
+
+.daily-answers {
+  margin-top: 20px;
+}
+
+.daily-answer-item {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #eaf6fc;
+}
+
+.daily-answer-item b {
+  color: #5687a4;
+  font-size: 12px;
+}
+
+.daily-answer-item p {
+  margin: 7px 0 0;
+  color: #54758b;
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media(max-width: 480px) {
+  .daily-question-card {
+    padding: 17px;
+  }
+}

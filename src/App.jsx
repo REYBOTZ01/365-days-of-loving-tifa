@@ -366,8 +366,9 @@ function App() {
 
       const { error } = await supabase.functions.invoke('love-push', {
         body: {
-          action: 'subscribe',
-          subscription
+        action: 'subscribe',
+        subscription,
+        recipient_role: admin ? 'admin' : 'visitor'
         }
       })
 

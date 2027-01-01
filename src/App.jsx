@@ -553,7 +553,62 @@ setPushEnabled(permission.receive === 'granted')
 
   const selectedEntry = modalDate ? entries[modalDate] : null
   const canEdit = admin && (!selectedEntry || editing)
+    useEffect(() => {
+    if (!modalDate || !entries[modalDate] || !isSupabaseConfigured || !online) {
+      setReplies([])
+      setRepliesLoading(false)
+      return
+    }
 
+    let active = true
+    setRepliesLoading(true)
+
+    const loadReplies = async () => {
+      const { data, error } = await supabase
+        .from('love_replies')
+        .select('id, entry_date, author_role, content, created_at')
+        .eq('entry_date', modalDate)
+        .order('created_at', { ascending: true })
+
+      if (!active) return
+
+      if (error) {
+        showNotice('Gagal memuat balasan: ' + error.message, 'error')
+      } else {
+        setReplies(data || [])
+      }
+
+      setRepliesLoading(false)
+    }
+
+    loadReplies()
+
+    const channel = supabase.channel('love-replies-' + modalDate)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'love_replies',
+        filter: 'entry_date=eq.' + modalDate
+      }, payload => {
+        if (!active) return
+
+        setReplies(current =>
+          current.some(item => item.id === payload.new.id)
+            ? current
+            : [...current, payload.new]
+        )
+
+        if (admin && payload.new.author_role === 'visitor') {
+          showNotice('Tifa baru saja membalas catatan ini. 💙')
+        }
+      })
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [modalDate, Boolean(entries[modalDate]), online, admin])
   return <div className="app-shell">
     <div className="sky-glow glow-one" />
     <div className="sky-glow glow-two" />

@@ -915,6 +915,67 @@ function App() {
         </section>
       )}
 
+            <section className="daily-question-card">
+        <div className="daily-question-header">
+          <span className="mini-label">TODAY'S LITTLE QUESTION</span>
+          <span className="daily-question-date">
+            {dailyQuestion?.question_date || ''}
+          </span>
+        </div>
+
+        <h2>Pertanyaan hari ini 💙</h2>
+
+        {dailyQuestionLoading ? (
+          <p>Menyiapkan pertanyaan...</p>
+        ) : dailyQuestion ? (
+          <>
+            <h3>{dailyQuestion.question_text}</h3>
+
+            <form onSubmit={submitDailyAnswer}>
+              <textarea
+                value={dailyAnswerDraft}
+                onChange={e => setDailyAnswerDraft(e.target.value)}
+                placeholder="Tulis jawabanmu di sini..."
+                rows={4}
+                maxLength={2000}
+                disabled={!online || dailyAnswerBusy}
+              />
+
+              <div className="reply-form-bottom">
+                <span>{dailyAnswerDraft.length}/2000</span>
+                <button
+                  className="save-button"
+                  type="submit"
+                  disabled={!dailyAnswerDraft.trim() || !online || dailyAnswerBusy}
+                >
+                  {dailyAnswerBusy
+                    ? <LoaderCircle size={15} className="spin"/>
+                    : <Heart size={14}/>}
+                  Simpan jawaban
+                </button>
+              </div>
+            </form>
+
+            <div className="daily-answers">
+              {dailyAnswers.length === 2 ? (
+                dailyAnswers.map(answer => (
+                  <article className="daily-answer-item" key={answer.id}>
+                    <b>{answer.author_role === 'admin' ? 'Rey' : 'Tifa'}</b>
+                    <p>{answer.answer_text}</p>
+                  </article>
+                ))
+              ) : (
+                <p className="replies-empty">
+                  Jawaban pasangan masih terkunci. Keduanya harus menjawab dulu. 🩵
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <p>Pertanyaan hari ini belum tersedia.</p>
+        )}
+      </section>
+
       <section className="calendar-section">
         <div className="section-heading">
           <div>

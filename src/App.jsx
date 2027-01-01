@@ -613,6 +613,48 @@ function App() {
     setReplyDraft('')
     showNotice(admin ? 'Balasan untuk Tifa berhasil dikirim. 💙' : 'Balasan berhasil dikirim ke Rey. 💙')
     }
+
+    async function submitDailyAnswer(e) {
+    e.preventDefault()
+
+    if (!dailyQuestion || !dailyAnswerDraft.trim() || !online || dailyAnswerBusy) return
+
+    setDailyAnswerBusy(true)
+
+    const row = {
+      question_date: dailyQuestion.question_date,
+      author_role: admin ? 'admin' : 'visitor',
+      answer_text: dailyAnswerDraft.trim(),
+      updated_at: new Date().toISOString()
+    }
+
+    const { error } = await supabase
+      .from('daily_answers')
+      .upsert(row, { onConflict: 'question_date,author_role' })
+
+    if (error) {
+      setDailyAnswerBusy(false)
+      showNotice('Jawaban gagal disimpan: ' + error.message, 'error')
+      return
+    }
+
+    const { data, error: fetchError } = await supabase
+      .from('daily_answers')
+      .select('id, question_date, author_role, answer_text, created_at, updated_at')
+      .eq('question_date', dailyQuestion.question_date)
+      .order('created_at', { ascending: true })
+
+    setDailyAnswerBusy(false)
+
+    if (fetchError) {
+      showNotice('Jawaban tersimpan, tetapi gagal memuat hasil.', 'error')
+      return
+    }
+
+    setDailyAnswers(data || [])
+    showNotice('Jawaban berhasil disimpan. 💙')
+    }
+  
   async function signIn(e) {
     e.preventDefault()
     if (!supabase) return

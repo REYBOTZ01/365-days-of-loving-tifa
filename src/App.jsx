@@ -57,6 +57,10 @@ function App() {
   const [pushBusy, setPushBusy] = useState(false)
   const [updateInfo, setUpdateInfo] = useState(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [replies, setReplies] = useState([])
+  const [replyDraft, setReplyDraft] = useState('')
+  const [repliesLoading, setRepliesLoading] = useState(false)
+  const [replyBusy, setReplyBusy] = useState(false)
 
     useEffect(() => {
     if (!isSupabaseConfigured || !navigator.onLine) return

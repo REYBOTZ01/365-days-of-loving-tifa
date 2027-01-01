@@ -540,7 +540,7 @@ function App() {
     }
 
     setReplies(current => current.some(item => item.id === data.id) ? current : [...current, data])
-        const pushResults = await Promise.all([
+      const pushResults = await Promise.all([
       supabase.functions.invoke('love-push', {
         body: {
           action: 'reply-notify',

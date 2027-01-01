@@ -281,6 +281,36 @@ function App() {
 
     return () => { cancelled = true }
   }, [authReady, admin, online])
+
+  useEffect(() => {
+    if (!dailyQuestion?.question_date || !online || !isSupabaseConfigured) return
+
+    const channel = supabase
+      .channel('daily-answers-live')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'daily_answers',
+          filter: `question_date=eq.${dailyQuestion.question_date}`
+        },
+        async () => {
+          const { data, error } = await supabase
+            .from('daily_answers')
+            .select('id, question_date, author_role, answer_text, created_at, updated_at')
+            .eq('question_date', dailyQuestion.question_date)
+            .order('created_at', { ascending: true })
+
+          if (!error) setDailyAnswers(data || [])
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [dailyQuestion?.question_date, online])
   
   useEffect(() => {
     if (!admin || !online || !isSupabaseConfigured) return

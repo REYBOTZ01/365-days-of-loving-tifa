@@ -101,58 +101,71 @@ function App() {
   const admin = Boolean(session)
 
     useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
+  if (!Capacitor.isNativePlatform() || !authReady) return
 
-    let registrationListener
-    let errorListener
+  let registrationListener
+  let errorListener
 
-    const setupPush = async () => {
-      try {
-        const permission = await PushNotifications.checkPermissions()
-setPushEnabled(permission.receive === 'granted')
-        
-        await PushNotifications.createChannel({
-          id: 'love_notes',
-          name: 'Catatan cinta',
-          description: 'Notifikasi catatan cinta terbaru',
-          importance: 5,
-          visibility: 1,
-          sound: 'default',
-          vibration: true
-        })
+  const setupPush = async () => {
+    try {
+      const permission = await PushNotifications.checkPermissions()
+      setPushEnabled(permission.receive === 'granted')
 
-        registrationListener = await PushNotifications.addListener(
-          'registration',
-          async token => {
-            console.log('FCM token berhasil didapat')
+      await PushNotifications.createChannel({
+        id: 'love_notes',
+        name: 'Catatan cinta',
+        description: 'Notifikasi catatan cinta terbaru',
+        importance: 5,
+        visibility: 1,
+        sound: 'default',
+        vibration: true
+      })
 
-            const { error } = await supabase.functions.invoke('love-fcm', {
-              body: {
-                action: 'register',
-                token: token.value
-              }
-            })
+      await PushNotifications.createChannel({
+        id: 'love_replies',
+        name: 'Balasan cinta',
+        description: 'Notifikasi balasan dari pasangan',
+        importance: 5,
+        visibility: 1,
+        sound: 'default',
+        vibration: true
+      })
 
-            if (error) console.error('Gagal menyimpan FCM token:', error)
-          }
-        )
+      registrationListener = await PushNotifications.addListener(
+        'registration',
+        async token => {
+          const { error } = await supabase.functions.invoke('love-fcm', {
+            body: {
+              action: 'register',
+              token: token.value,
+              recipient_role: admin ? 'admin' : 'visitor'
+            }
+          })
 
-        errorListener = await PushNotifications.addListener(
-          'registrationError',
-          error => console.error('FCM registration error:', error)
-        )
-      } catch (error) {
-        console.error('Push setup error:', error)
+          if (error) console.error('Gagal menyimpan FCM token:', error)
+        }
+      )
+
+      errorListener = await PushNotifications.addListener(
+        'registrationError',
+        error => console.error('FCM registration error:', error)
+      )
+
+      if (permission.receive === 'granted') {
+        await PushNotifications.register()
       }
+    } catch (error) {
+      console.error('Push setup error:', error)
     }
+  }
 
-    setupPush()
+  setupPush()
 
-    return () => {
-      registrationListener?.remove()
-      errorListener?.remove()
-    }
-  }, [])
+  return () => {
+    registrationListener?.remove()
+    errorListener?.remove()
+  }
+}, [admin, authReady])
   
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)

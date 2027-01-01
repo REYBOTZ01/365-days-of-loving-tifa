@@ -998,6 +998,15 @@ function App() {
                         </time>
                       </div>
                       <p>{reply.content}</p>
+                                            {readReceipts.some(receipt =>
+                        receipt.target_type === 'reply' &&
+                        receipt.reply_id === reply.id &&
+                        receipt.reader_role === (reply.author_role === 'admin' ? 'visitor' : 'admin')
+                      ) && (
+                        <div className="read-status">
+                          ✓ Dibaca {reply.author_role === 'admin' ? 'Tifa' : 'Rey'}
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>

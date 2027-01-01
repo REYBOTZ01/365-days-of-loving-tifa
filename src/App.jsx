@@ -540,6 +540,24 @@ function App() {
     }
 
     setReplies(current => current.some(item => item.id === data.id) ? current : [...current, data])
+        const pushResults = await Promise.all([
+      supabase.functions.invoke('love-push', {
+        body: {
+          action: 'reply-notify',
+          reply_id: data.id
+        }
+      }),
+      supabase.functions.invoke('love-fcm', {
+        body: {
+          action: 'reply-notify',
+          reply_id: data.id
+        }
+      })
+    ])
+
+    pushResults.forEach(({ error }) => {
+      if (error) console.error('Gagal mengirim notifikasi balasan:', error)
+    })
     setReplyDraft('')
     showNotice(admin ? 'Balasan untuk Tifa berhasil dikirim. 💙' : 'Balasan berhasil dikirim ke Rey. 💙')
     }

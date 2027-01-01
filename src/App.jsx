@@ -62,6 +62,11 @@ function App() {
   const [repliesLoading, setRepliesLoading] = useState(false)
   const [replyBusy, setReplyBusy] = useState(false)
   const [readReceipts, setReadReceipts] = useState([])
+  const [dailyQuestion, setDailyQuestion] = useState(null)
+  const [dailyAnswers, setDailyAnswers] = useState([])
+  const [dailyAnswerDraft, setDailyAnswerDraft] = useState('')
+  const [dailyQuestionLoading, setDailyQuestionLoading] = useState(false)
+  const [dailyAnswerBusy, setDailyAnswerBusy] = useState(false)
 
     useEffect(() => {
     if (!isSupabaseConfigured || !navigator.onLine) return

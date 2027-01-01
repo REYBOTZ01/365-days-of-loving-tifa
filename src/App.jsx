@@ -679,7 +679,9 @@ function App() {
       active = false
       supabase.removeChannel(channel)
     }
-  }, [modalDate, Boolean(entries[modalDate]), onli  useEffect(() => {
+    }, [modalDate, Boolean(entries[modalDate]), online, admin])
+
+  useEffect(() => {
     if (!modalDate || !selectedEntry || !online) return
 
     if (!admin) {
@@ -689,7 +691,7 @@ function App() {
     replies
       .filter(reply => reply.author_role !== (admin ? 'admin' : 'visitor'))
       .forEach(reply => markAsRead('reply', reply.id))
-  }, [modalDate, Boolean(selectedEntry), replies, online, admin])ne, admin])
+  }, [modalDate, Boolean(selectedEntry), replies, online, admin])
   
   return <div className="app-shell">
     <div className="sky-glow glow-one" />

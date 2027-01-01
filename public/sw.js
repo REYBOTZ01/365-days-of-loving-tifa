@@ -62,7 +62,7 @@ self.addEventListener('push', event => {
       icon: '/icon.png',
       badge: '/icon.png',
       data: { url: data.url || '/' },
-      tag: 'tifa-love-entry',
+      tag: data.kind === 'reply' ? 'tifa-love-reply' : 'tifa-love-entry',
       renotify: true
     })
   )

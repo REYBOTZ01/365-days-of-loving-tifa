@@ -826,6 +826,59 @@ setPushEnabled(permission.receive === 'granted')
                   ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(selectedEntry.created_at))
                   : 'pada hari itu'}
               </div>
+                            <section className="replies-panel">
+                <div className="replies-heading">
+                  <div>
+                    <span className="mini-label">A LITTLE SPACE FOR TWO</span>
+                    <h3>Balasan untuk catatan ini</h3>
+                  </div>
+                  <span className="replies-count">{replies.length}</span>
+                </div>
+
+                {repliesLoading && <p className="replies-empty">Memuat percakapan...</p>}
+
+                {!repliesLoading && replies.length === 0 && (
+                  <p className="replies-empty">Belum ada balasan. Tifa bisa mulai dari sini. 🩵</p>
+                )}
+
+                <div className="replies-list">
+                  {replies.map(reply => (
+                    <article className={'reply-item ' + (reply.author_role === 'admin' ? 'reply-from-admin' : 'reply-from-visitor')} key={reply.id}>
+                      <div className="reply-meta">
+                        <b>{reply.author_role === 'admin' ? 'Rey' : 'Tifa'}</b>
+                        <time>
+                          {new Intl.DateTimeFormat('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          }).format(new Date(reply.created_at))}
+                        </time>
+                      </div>
+                      <p>{reply.content}</p>
+                    </article>
+                  ))}
+                </div>
+
+                <form className="reply-form" onSubmit={sendReply}>
+                  <textarea
+                    value={replyDraft}
+                    onChange={e => setReplyDraft(e.target.value)}
+                    placeholder={admin ? 'Tulis balasan untuk Tifa...' : 'Tulis balasan untuk Rey...'}
+                    rows={3}
+                    maxLength={2000}
+                    disabled={!online || replyBusy}
+                  />
+                  <div className="reply-form-bottom">
+                    <span>{replyDraft.length}/2000</span>
+                    <button className="save-button" type="submit" disabled={!replyDraft.trim() || !online || replyBusy}>
+                      {replyBusy ? <LoaderCircle className="spin" size={15}/> : <Heart size={14}/>}
+                      Kirim balasan
+                    </button>
+                  </div>
+                  {!online && <p className="replies-offline">Balasan membutuhkan koneksi internet.</p>}
+                </form>
+              </section>
               {admin && (
                 <div className="admin-entry-actions">
                   <button className="edit-button" onClick={() => setEditing(true)}><Pencil size={14}/> Edit catatan</button>

@@ -959,7 +959,7 @@ function App() {
                 Ditulis {selectedEntry?.created_at
                   ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(selectedEntry.created_at))
                   : 'pada hari itu'}
-              </div
+              </div>
 
                                 {admin && readReceipts.some(receipt =>
                   receipt.target_type === 'entry' &&
